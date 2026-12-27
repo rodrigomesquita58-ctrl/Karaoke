@@ -1,7 +1,7 @@
 // Prova do app num emulador de Android TV já ligado: node android/teste/app.js <apk de debug>
 // Usa a página deste repositório, com o broker trocado por um endereço morto, para não mexer na sala de verdade.
 const fs = require('fs'), http = require('http'), path = require('path'), assert = require('assert');
-const { execFileSync } = require('child_process'), { _android } = require('playwright');
+const { execFileSync } = require('child_process'), { _android, chromium } = require('playwright');
 const RAIZ = path.join(__dirname, '../..'), PORTA = 8099, APP = 'br.com.vmalab.karaoke', BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const FOTOS = path.join(RAIZ, 'android/build/fotos'); fs.mkdirSync(FOTOS, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 5e7 });
@@ -87,12 +87,24 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
   await ate('dois Voltar saem do app', () => !naFrente(), 8000); foto('5-saiu');
   pg = await reabrir(); assert.strictEqual(await pg.evaluate(() => fila.length), 1); console.log('ok: a fila continua depois de abrir de novo');
 
-  // só informação, porque o YouTube pode recusar um servidor: um vídeo da base tocando de verdade
+  // só informação, porque o YouTube pode recusar um servidor: um vídeo da base tocando de verdade, aqui e num Chrome comum.
+  // Se nenhum dos dois toca, o motivo não é o app
+  const verVideo = pg => pg.evaluate(async () => {
+    const erros = []; player.addEventListener('onError', e => erros.push(e.data));
+    const [ids, titulo] = Object.values(catalogo)[0][0], outras = ids.split(' ');
+    tocar({ id: outras[0], outras, titulo, cantor: 'Ana' }); largar?.();
+    for (let i = 0; i < 40 && !(player.getPlayerState() === 1 && player.getCurrentTime() > 1); i++) await new Promise(r => setTimeout(r, 1000));
+    return JSON.stringify({ tocou: player.getCurrentTime() > 1, estado: player.getPlayerState(), tempo: player.getCurrentTime(), erros });
+  });
   try {
-    await pg.focus('#pin'); adb('shell', 'input', 'text', '1234'); await tecla('KEYCODE_ENTER'); await espera(3000);
-    await pg.evaluate(() => proxima()); await espera(25000); foto('6-video');
-    console.log('informação, vídeo real:', JSON.stringify(await pg.evaluate(() => ({ estado: player?.getPlayerState?.(), tempo: player?.getCurrentTime?.(), cena: cena() }))));
-  } catch (e) { console.log('informação, vídeo real: não deu para ver:', e.message); }
+    const b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] }), c = await b.newPage();
+    await c.goto(`http://localhost:${PORTA}/karaoke`); await c.fill('#pin', '1234'); await c.click('#senha button'); await c.waitForFunction(() => pronto, null, { timeout: 20000 });
+    console.log('informação, vídeo real no Chrome comum:', await verVideo(c)); await b.close();
+  } catch (e) { console.log('informação, vídeo real no Chrome comum: não deu para ver:', e.message.split('\n')[0]); }
+  try {
+    await pg.focus('#pin'); adb('shell', 'input', 'text', '1234'); await tecla('KEYCODE_ENTER'); await pg.waitForFunction(() => pronto, null, { timeout: 20000 });
+    console.log('informação, vídeo real no app:', await verVideo(pg)); foto('6-video');
+  } catch (e) { console.log('informação, vídeo real no app: não deu para ver:', e.message.split('\n')[0]); }
   const quebras = adb('logcat', '-d', '-b', 'crash'); assert(!quebras.includes(APP), 'o app quebrou durante a prova:\n' + quebras.slice(0, 3000)); console.log('ok: o app não quebrou nenhuma vez');
   await tv.close(); await desliga();
 })().then(() => { console.log('tudo certo'); process.exit(0); }, e => { try { foto('falha'); } catch {} console.error('FALHOU:', e.message); process.exit(1); });

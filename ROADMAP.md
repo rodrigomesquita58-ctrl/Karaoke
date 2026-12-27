@@ -12,7 +12,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
 - [x] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
-- [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV. *PWA: feito na rodada 8. Falta o app de TV, que fica por último.*
+- [x] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV. *PWA: rodada 8. App de TV: rodada 11.*
 - [x] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
 
 ## Regras
