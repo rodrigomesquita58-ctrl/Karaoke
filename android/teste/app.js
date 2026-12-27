@@ -23,6 +23,9 @@ const naFrente = () => /(topResumedActivity|mResumedActivity|ResumedActivity).*b
 const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xml'); return adb('shell', 'cat', '/sdcard/tela.xml'); };
 
 (async () => {
+  // a Play Store do emulador se atualiza sozinha ao ligar, junto com o Google Play Services, e o Android encerra
+  // os apps que dependem dele no meio da prova
+  adb('shell', 'pm', 'disable-user', '--user', '0', 'com.android.vending');
   // logo depois de ligar, o emulador derruba a conexão e reinicia serviços; começa quando ficar 20 s sem cair
   const inicio = Date.now(); let firme = Date.now();
   while (Date.now() - firme < 20000) {
