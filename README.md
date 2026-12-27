@@ -44,6 +44,21 @@ Hoje está **ligado**: a sala é sempre 123456, sem precisar digitar código, e 
 - Envio do celular para a TV funciona em teste local com broker de teste, mas ainda não foi confirmado em uso real, no `broker.emqx.io`.
 - Falha de reprodução relatada em 24/12, sem causa confirmada. A lista de vídeos recusados, que antes era permanente, é uma causa possível.
 
+## App para Android TV e Google TV
+A pasta `android/` tem um app que abre https://vmalab.com.br/karaoke em tela cheia. Toda a lógica fica na página: publicar a página nova atualiza o app, sem reinstalar. Ele cuida só do que o navegador da TV não faz:
+- aparece na tela inicial da TV e não deixa a TV apagar;
+- Voltar fecha o que estiver aberto; para sair, são dois toques;
+- sem internet, avisa e tenta de novo sozinho;
+- o microfone só liga depois que a pessoa permite;
+- não abre nenhuma outra página.
+
+O GitHub Actions monta o app e o testa num emulador de Android TV a cada mudança (`.github/workflows/android.yml`). Para instalar:
+1. Na aba Actions, abra a última execução de "App de TV" e baixe `karaoke-tv` em Artifacts.
+2. Tire o `karaoke-tv.apk` do zip e passe para a TV por pendrive ou por um app de envio de arquivos.
+3. Abra o arquivo na TV e permita instalar de fonte desconhecida.
+
+Esse APK é de teste. Cada execução assina com uma chave diferente, então desinstale o antigo antes de instalar outro. A TV precisa do Android 6 ou mais novo e do "Android System WebView" versão 85 ou mais nova.
+
 ## Base de músicas
 Depois de editar `catalogo.json`, copie a base para a página da TV:
 
