@@ -20,8 +20,8 @@ for (const [largura, altura] of [[1920, 1080], [1366, 768], [1280, 720], [960, 5
   await tv.click('#t-tocar'); await expect(tv.locator('#vez')).toHaveText('🎤 Vez de: Ana'); await expect(tv.locator('#contagem .depois')).toContainText('Depois: Bia');
   await tv.click('#pular'); await expect(tv.locator('#agora-quem')).toHaveText('Ana'); await expect(tv.locator('#player')).toBeVisible();
   expect(await medir()).toEqual({ pequenos: [], sobra: 0 });
-  // o código mais largo possível cabe numa linha
-  expect(await tv.evaluate(() => { const e = document.getElementById('sala'); return e.scrollWidth <= e.clientWidth && e.clientHeight < 2 * parseFloat(getComputedStyle(e).fontSize); })).toBe(true);
+  // o código mais largo possível cabe numa linha, também com fonte larga: cada TV tem a sua
+  for (const fonte of ['', '"DejaVu Sans", Verdana, sans-serif']) expect(await tv.evaluate(fonte => { const e = document.getElementById('sala'); e.style.fontFamily = fonte; return e.scrollWidth <= e.clientWidth && e.clientHeight < 2 * parseFloat(getComputedStyle(e).fontSize); }, fonte), fonte).toBe(true);
   // os três próximos inteiros: dentro da tela e sem corte da coluna
   expect(await tv.evaluate(() => { const c = document.getElementById('proximos').getBoundingClientRect(); return [...document.querySelectorAll('#seguir li')].slice(0, 3).map(l => { const r = l.getBoundingClientRect(); return r.height > 0 && r.bottom <= c.bottom + 1 && r.bottom <= innerHeight; }); })).toEqual([true, true, true]);
   // nada por cima do player, em 81 pontos
