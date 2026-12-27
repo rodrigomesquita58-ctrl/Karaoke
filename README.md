@@ -8,7 +8,7 @@ As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.htm
 ## Como funciona
 - As duas páginas se falam pelo broker MQTT público `broker.emqx.io`.
 - Cada TV tem uma **sala** com um código de 6 letras e números, sorteado na primeira vez e guardado no navegador dela. O QR code já leva o código; quem digita o endereço à mão informa o código que aparece na TV, embaixo do QR code. Em **Configurações**, "Trocar sala" sorteia outro código, e quem tinha o antigo deixa de alcançar a TV.
-- O catálogo de músicas fica só em `karaoke.html`. A TV envia a lista para o celular, então música nova se acrescenta em um lugar só.
+- O catálogo de músicas fica em `catalogo.json`, e uma cópia vai dentro de `karaoke.html`. A TV envia a lista para o celular.
 - A TV avisa no tópico `/tv` quando está aberta. Se ela fechar ou cair, o broker avisa por ela, e o celular mostra que a TV está fechada em vez da fila antiga.
 - A TV recusa na hora, com o motivo, o pedido que ela não consegue tocar (música sem vídeo fixo e TV sem a chave, ou fila cheia).
 - Quando o vídeo acaba sem nota para mostrar (microfone desligado ou menos de 20 segundos cantados), a próxima da fila começa sozinha.
@@ -23,6 +23,25 @@ As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.htm
 ## Pendências
 - Envio do celular para a TV funciona em teste local com broker de teste, mas ainda não foi confirmado em uso real, no `broker.emqx.io`.
 - Falha de reprodução relatada em 24/12, sem causa confirmada. A lista de vídeos recusados, que antes era permanente, é uma causa possível.
+
+## Base de músicas
+Depois de editar `catalogo.json`, copie a base para a página da TV:
+
+```bash
+npm run base -- montar
+```
+
+Para tirar vídeos que não existem mais ou não tocam fora do YouTube (não usa a chave):
+
+```bash
+npm run base -- conferir
+```
+
+Para procurar vídeo para as músicas que não têm, com a chave na variável `YOUTUBE_API_KEY`:
+
+```bash
+npm run base -- buscar
+```
 
 ## Testes
 Precisa do Node 22. Na primeira vez:

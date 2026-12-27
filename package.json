@@ -3,7 +3,8 @@
   "private": true,
   "description": "Testes das páginas do karaokê. As páginas em si não precisam de build.",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "base": "node ferramentas/base.js"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
