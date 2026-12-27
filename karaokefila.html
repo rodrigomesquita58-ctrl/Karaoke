@@ -23,9 +23,12 @@ input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 
 #fila{list-style:none;counter-reset:n}#fila li{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #2a2f3b;counter-increment:n}#fila li::before{content:counter(n);color:#a6adbd;font-weight:700;min-width:1.2rem}
 #fila li>span{flex:1;min-width:0;overflow-wrap:anywhere}#fila li.meu>span{font-weight:700}#fila button{flex:none;width:2.75rem;height:2.75rem;padding:0;background:#2a2f3b}
 #na-sala{margin-top:.8rem;overflow-wrap:anywhere}.discreto{background:none;min-height:2.75rem;color:#9fb0ff;font-weight:500;text-decoration:underline;margin-top:1rem}#form-dono{margin-top:1rem}#form-dono label{display:block;margin-bottom:.5rem}#pin{font-size:1.4rem;text-align:center;letter-spacing:.4em}
+#desistir{margin-top:0}#rede{position:fixed;left:0;right:0;bottom:0;margin:0;padding:.7rem;background:#7a2230;text-align:center;font-weight:700;z-index:5}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
+<button id="desistir" class="discreto" hidden>Desistir desse pedido</button>
+<p id="rede" role="status" hidden>Sem conexão. Reconectando...</p>
 <form id="porta" hidden><label for="codigo">Código da sala (aparece na TV, embaixo do QR code)</label><input id="codigo" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX"><button>Entrar</button></form>
 <div id="app" hidden>
 <small id="qual"></small>
@@ -70,7 +73,7 @@ let estilo='',ultimo=0,bloqueio='';
 addEventListener('securitypolicyviolation',e=>bloqueio='bloqueado pelo site: '+e.violatedDirective);
 try{$('nome').value=localStorage.getItem('nome')||''}catch{}
 function aviso(t){$('aviso').textContent=t}
-const mq=sala&&window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000}):null;
+const mq=sala&&window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000,keepalive:20}):null;
 const novoId=()=>Math.random().toString(36).slice(2,12);
 // identidade deste celular: uma chave guardada só aqui, que assina o que ele manda. Sem conta nem senha
 let eu='',numero=0;
@@ -101,6 +104,17 @@ async function enviar(obj){
 // sinal de vida, para a TV mostrar quem está na sala
 const oi=()=>{if(!document.hidden)enviar({oi:$('nome').value.trim()}).catch(()=>{})};
 $('nome').addEventListener('change',oi);document.addEventListener('visibilitychange',oi);setInterval(oi,25000);
+// volta da tela apagada ou da rede caída: refaz a conexão na hora, sem esperar o tempo do broker
+let renovando=false,sumiu=0;
+function renovar(){
+  if(!mq||renovando)return;
+  renovando=true;mq.end(true,{},()=>{mq.reconnect();setTimeout(()=>renovando=false,2000)});
+}
+addEventListener('online',renovar);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)sumiu=Date.now();
+  else if(!mq?.connected||Date.now()-sumiu>20000)renovar();
+});
 // ordens para a TV: mexer no pedido ou, para o dono, controlar o que toca
 const ordens={};
 async function mandar(cmd,extra,depois){
@@ -108,18 +122,33 @@ async function mandar(cmd,extra,depois){
   ordens[i]={depois,prazo:setTimeout(()=>{delete ordens[i];aviso('A TV não respondeu. Tente de novo.')},8000)};
   try{await enviar({i,cmd,...extra})}catch(x){clearTimeout(ordens[i]?.prazo);delete ordens[i];aviso('Não foi enviado ('+(bloqueio||x.message)+').')}
 }
-let aguardando=null,prazoPedido=null;
-async function pedir(musica,artista,vid){
+// o pedido fica guardado no celular e é reenviado, com o mesmo número, até a TV responder:
+// queda de rede, tela apagada ou TV recarregando não perdem nem repetem a música
+let aguardando=null,lembrete=null;
+function guardar(p){
+  aguardando=p;clearTimeout(lembrete);$('desistir').hidden=true;
+  try{p?localStorage.setItem('pendente',JSON.stringify(p)):localStorage.removeItem('pendente')}catch{}
+  if(p)lembrete=setTimeout(()=>{
+    $('desistir').hidden=false;
+    aviso(bloqueio?'Não foi enviado ('+bloqueio+').':(mq?.connected?'A TV ainda não respondeu.':'Você está sem conexão.')+' Seu pedido está guardado e vai sozinho quando voltar: '+p.pedido.musica);
+  },8000);
+}
+function insistir(){
+  if(!aguardando)return;
+  if(Date.now()>aguardando.ate){guardar(null);ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.');return}
+  if(mq?.connected)enviar(aguardando.pedido).catch(()=>{});
+}
+setInterval(insistir,5000);
+$('desistir').onclick=()=>{guardar(null);ultimo=0;aviso('Pedido cancelado.')};
+function pedir(musica,artista,vid){
   const nome=$('nome').value.trim();
   if(!nome){aviso('Escreva o seu nome primeiro.');$('nome').focus();return}
+  if(aguardando){aviso('Seu pedido anterior ainda está indo para a TV: '+aguardando.pedido.musica);$('desistir').hidden=false;return}
   if(Date.now()-ultimo<15000){aviso('Calma! Espere alguns segundos para pedir outra.');return}
-  ultimo=Date.now();aviso(tvFora?'A TV parece estar fechada. Tentando mesmo assim...':'Enviando...');
+  ultimo=Date.now();aviso('Enviando...');
   try{localStorage.setItem('nome',nome)}catch{}
-  try{
-    const i=novoId();aguardando={i,musica,campo:$('filtro').value};clearTimeout(prazoPedido);
-    prazoPedido=setTimeout(()=>{aguardando=null;ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.')},10000);
-    await enviar({i,nome,musica,artista,vid});
-  }catch(x){clearTimeout(prazoPedido);ultimo=0;aviso('Não foi enviado ('+(bloqueio||x.message)+'). Toque de novo.')}
+  guardar({pedido:{i:novoId(),nome,musica,artista,vid},campo:$('filtro').value,sala,ate:Date.now()+600000});
+  insistir();
 }
 let inteira=false;
 $('mais').onclick=()=>{inteira=true;mostrar()};
@@ -258,11 +287,11 @@ function resposta(texto){
   try{
     const r=JSON.parse(texto),o=ordens[r.ok||r.nao];
     if(o){clearTimeout(o.prazo);delete ordens[r.ok||r.nao];if(r.nao)aviso(String(r.erro||'A TV recusou.').slice(0,200));else o.depois?.();return}
-    if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');
+    if(r.ok&&aguardando&&r.ok===aguardando.pedido.i){aviso('Na fila: '+aguardando.pedido.musica+' 🎶');
       // pedido atendido: limpa o campo para o próximo, se a pessoa não começou a digitar outra coisa
       if($('filtro').value&&$('filtro').value===aguardando.campo){$('filtro').value='';$('filtro').oninput()}
-      aguardando=null;return}
-    if(r.nao&&aguardando&&r.nao===aguardando.i){clearTimeout(prazoPedido);aguardando=null;ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
+      guardar(null);return}
+    if(r.nao&&aguardando&&r.nao===aguardando.pedido.i){guardar(null);ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
     if(!esperando||r.para!==esperando)return;
     esperando='';clearTimeout(prazo);
     if(r.erro||!r.itens.length){recado(r.erro||'Nada encontrado.');return}
@@ -293,7 +322,13 @@ if(TESTE_INTERNO)$('pin-ajuda').textContent='Digite o PIN de dono (no teste inte
 identidade.then(()=>pintarFila());
 // a TV avisa quando abre; se ela fechar ou cair, o broker avisa por ela
 const FORA='A TV desta sala está fechada. Abra o karaokê nela ou confira o código da sala.';
-let tvFora=false,soube=false,semTV=null;
+let tvFora=false,soube=false,semTV=null,queda=null;
+// queda curta da TV não some com a fila: só vale se passar de 3 segundos
+function tvMudou(texto){
+  clearTimeout(queda);
+  if(texto==='1'||!soube||tvFora)estadoTV(texto);else queda=setTimeout(()=>estadoTV(texto),3000);
+  if(texto==='1'){oi();insistir()}
+}
 function pintarFila(){
   const dono=!!eu&&(quadro.donos||[]).includes(eu),itens=quadro.itens,cena=quadro.cena,nomes=quadro.sala||[];
   $('fila').hidden=tvFora;
@@ -340,7 +375,11 @@ else{
       mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv',CANAL+'/cat']);
       oi();clearTimeout(semTV);if(!soube)semTV=setTimeout(()=>{if(!soube)estadoTV('0')},3000);
     });
-    const destino={res:resposta,tv:estadoTV,cat:catalogoNovo,fila:filaNova};
+    let caiu=null;
+    mq.on('connect',()=>{clearTimeout(caiu);caiu=null;$('rede').hidden=true});
+    mq.on('close',()=>{caiu??=setTimeout(()=>$('rede').hidden=false,2500)});
+    try{const g=JSON.parse(localStorage.getItem('pendente'));if(g?.pedido&&g.sala===sala&&g.ate>Date.now()){guardar(g);aviso('Enviando de novo o seu pedido: '+g.pedido.musica)}}catch{}
+    const destino={res:resposta,tv:tvMudou,cat:catalogoNovo,fila:filaNova};
     mq.on('message',(t,dados)=>destino[t.slice(CANAL.length+1)]?.(dados.toString()));
   }else aviso('Não carregou. Atualize a página.');
 }

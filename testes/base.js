@@ -35,7 +35,8 @@ async function montar(browser, testeInterno) {
     res.end(html.replaceAll(BROKER, `ws://localhost:${servidor.address().port}`));
   });
   const wss = new WebSocketServer({ server: servidor });
-  wss.on('connection', (s, req) => { const f = createWebSocketStream(s); f.on('error', () => {}); aedes.handle(f, req); });
+  let foraDoAr = false;
+  wss.on('connection', (s, req) => { if (foraDoAr) return s.terminate(); const f = createWebSocketStream(s); f.on('error', () => {}); aedes.handle(f, req); });
   await new Promise(r => servidor.listen(0, r));
   const origem = `http://localhost:${servidor.address().port}`;
 
@@ -77,6 +78,8 @@ async function montar(browser, testeInterno) {
       await base.expect(pg.locator('#ligacao')).toHaveText('Recebendo pedidos ✓');
       return pg;
     },
+    // broker fora do ar (true) e de volta (false); quem estava conectado cai
+    queda(sim) { foraDoAr = sim; if (sim) for (const c of wss.clients) c.terminate(); },
     sala: tv => tv.evaluate(() => sala),
     async celular(codigo, nome) {
       const ctx = await festa.contexto({ viewport: { width: 390, height: 760 }, hasTouch: true });

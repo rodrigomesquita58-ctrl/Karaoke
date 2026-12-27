@@ -10,7 +10,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Depende da chave do YouTube.*
 - [x] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
 - [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
-- [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *A troca de serviço depende de aprovação.*
+- [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
 - [ ] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
 - [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV.
 - [ ] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
@@ -60,3 +60,9 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Testado:** 46 testes passam, inclusive ordem copiada, alterada, sem assinatura e de outra sala.
 - **Não testado:** volume e pausa no player real do YouTube. Em iPhone e iPad usados como TV, o sistema não deixa a página mudar o volume.
 - **Decisão:** o revezamento olha o nome do cantor, não o celular, porque uma pessoa pode pedir por outras.
+
+### Rodada 6 — conexão estável (parte sem troca de serviço)
+- **Feito:** o pedido fica guardado no celular e é reenviado com o mesmo número até a TV responder, por até 10 minutos, com opção de desistir. A TV repete a resposta de um pedido já tratado, sem duplicar a música. Se a TV recarregar no meio de uma música, ela volta como a primeira da fila (até 2 horas depois). Celular e TV refazem a conexão assim que a rede ou a tela voltam. O celular mostra quando está sem conexão, e uma queda da TV menor que 3 segundos não esconde a fila. A TV pede ao aparelho para não apagar a tela.
+- **Testado:** 54 testes passam. Desfazer as correções uma a uma (resposta repetida, música recuperada, reenvio) derruba os testes correspondentes.
+- **Não testado:** broker de verdade, celular de verdade voltando da tela apagada, e se cada modelo de TV aceita manter a tela acesa.
+- **Falta no item 7:** trocar o broker público. Hoje quem souber o código da sala consegue ler e publicar nela.

@@ -213,6 +213,7 @@ function onYouTubeIframeAPIReady(){
     onReady:()=>{pronto=true;if(store.get('volume',null)!==null)player.setVolume(store.get('volume'));if(pendente)tocar(pendente)},
     onStateChange:e=>{
       // acabou sem nota para mostrar (microfone desligado ou pouco canto): segue para a próxima da fila
+      if(e.data===YT.PlayerState.ENDED&&!largar)store.set('cena',null);
       if(e.data===YT.PlayerState.ENDED&&!encerrar()&&!largar)proxima();
       if(e.data===YT.PlayerState.PLAYING){clearTimeout(vigia);$('socorro').hidden=true}
       if(e.data===YT.PlayerState.PLAYING&&!calibrando)$('status').textContent=analyser?'Valendo! Pode cantar.':'Ligue o microfone para valer nota.';
@@ -245,7 +246,7 @@ function sorteia(chave,lista){
 const abertura=['VAI COMEÇAR O SHOW DE HORROR! 👻','VAI COMEÇAR A POESIA! 🌹','TAPEM OS OUVIDOS! 🙉','JÁ PODEM PEDIR DESCULPA AOS VIZINHOS! 🚨','A CAIXA DE SOM PEDIU SOCORRO! 🔊','O CACHORRO JÁ SE ESCONDEU! 🐶','TIREM OS COPOS DE VIDRO DE PERTO! 🥛','LÁ VEM O TALENTO... OU NÃO! 🤡'];
 let relogio=null,largar=null;
 // quem está cantando agora e os dois últimos cantores, para o revezamento
-let emCena=null,cantaram=[];
+let emCena=null,cantaram=store.get('cantaram',[]);
 const quem=x=>x.cantor==='Anônimo'?'':simples(x.cantor).trim();
 // ninguém canta três seguidas se houver outra pessoa esperando; fora isso, a ordem de chegada vale
 function revezar(){
@@ -335,7 +336,9 @@ function tocar(item){
   atual=item;
   pendente=null;zerar();cantorAtual=item.cantor;$('cantor').value=item.cantor;
   $('final').style.display='none';
-  emCena=item;cantaram=[...cantaram,quem(item)].slice(-2);desenhar();
+  // guarda a música em cena: se a TV recarregar no meio, ela volta para o começo da fila
+  store.set('cena',{item,antes:cantaram,desde:Date.now()});
+  emCena=item;cantaram=[...cantaram,quem(item)].slice(-2);store.set('cantaram',cantaram);desenhar();
   if(pronto)player.stopVideo();
   contagem(item,()=>{$('status').textContent='Carregando o vídeo...';carregar(item)});
 }
@@ -702,6 +705,11 @@ async function tratar(texto){
   }
   receber({id:String(p.i),time:Date.now()/1000,message:texto},k);
 }
+let respondidos=store.get('respondidos',[]);
+function responderPedido(id,r){
+  const texto=JSON.stringify(r);
+  respondidos=[...respondidos,[id,texto]].slice(-50);store.set('respondidos',respondidos);enviar('/res',texto);
+}
 function receber(m,k){
   const vistos=store.get('pedidos',[]);
   let p;try{p=JSON.parse(m.message)}catch{return}
@@ -711,7 +719,11 @@ function receber(m,k){
     presentes.set(k,{nome,visto:Date.now()});if(antes!==nome)pintarPresentes();
     return;
   }
-  if(vistos.includes(m.id))return;
+  if(vistos.includes(m.id)){
+    // o celular insiste até ouvir a resposta: repete a que já foi dada, sem repetir o pedido
+    const dada=respondidos.find(r=>r[0]===m.id);if(dada)enviar('/res',dada[1]);
+    return;
+  }
   if(typeof p?.cmd==='string'){store.set('pedidos',[...vistos,m.id].slice(-300));ordem(p,k,m.id);return}
   if(typeof p?.busca==='string'){
     store.set('pedidos',[...vistos,m.id].slice(-300));
@@ -720,7 +732,7 @@ function receber(m,k){
   }
   if(typeof p?.musica!=='string'||!p.musica.trim())return;
   store.set('pedidos',[...vistos,m.id].slice(-300));
-  const recusar=erro=>enviar('/res',JSON.stringify({nao:m.id,erro}));
+  const recusar=erro=>responderPedido(m.id,{nao:m.id,erro});
   if(fila.length>=50){recusar('A fila da TV está cheia. Tente de novo daqui a pouco.');return}
   const musica=p.musica.trim().slice(0,80),artista=String(p.artista||'').slice(0,60);
   const achada=Object.values(catalogo).flat().find(x=>x[1]===musica&&x[2]===artista);
@@ -730,7 +742,7 @@ function receber(m,k){
   if(!outras.length&&!chave()){recusar('Essa música depende da busca do YouTube, e a TV está sem a chave. Escolha outra ou avise quem cuida da TV.');return}
   fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo',dono:k||''});
   desenhar();$('status').textContent='Novo pedido na fila: '+musica;
-  enviar('/res',JSON.stringify({ok:m.id}));
+  responderPedido(m.id,{ok:m.id});
 }
 if(window.QRCode)new QRCode($('qr'),{text:'https://vmalab.com.br/karaokefila#'+sala,width:240,height:240});
 function desenhar(){
@@ -747,7 +759,22 @@ function desenhar(){
     nome.textContent=r.nome;nota.textContent=r.nota;li.append(nome,nota);return li;
   }));
 }
+// a TV recarregou no meio de uma música: ela volta como a primeira (se faz pouco tempo)
+const interrompida=store.get('cena',null),recuperada=!!interrompida&&Date.now()-interrompida.desde<2*3600000;
+if(recuperada){cantaram=interrompida.antes||[];fila.unshift({...interrompida.item,buscou:false})}
+store.set('cena',null);
 desenhar();
+// volta da tela apagada ou da rede caída: refaz a conexão na hora, sem esperar o tempo do broker
+let renovando=false,sumiu=0;
+function renovar(){
+  if(!mq||renovando)return;
+  renovando=true;mq.end(true,{},()=>{mq.reconnect();setTimeout(()=>renovando=false,2000)});
+}
+addEventListener('online',renovar);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)sumiu=Date.now();
+  else if(!mq?.connected||Date.now()-sumiu>20000)renovar();
+});
 let emOrdem=Promise.resolve();
 if(mq){
   mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
@@ -922,7 +949,7 @@ function encerrar(){
     r.nota>=30?['Valeu a coragem 😅','A plateia finge que gostou 👏']:
     ['A plateia pediu o dinheiro de volta 💸','Recomendação médica: uma aula de canto 🩺']);
   $('f-det').textContent=`Participação ${pc(r.part)} · Afinação ${pc(r.afin)} · Firmeza ${pc(r.estab)} · Energia ${pc(r.ener)} · Bônus +${bonus}`;
-  $('final').style.display='grid';publicar();$('fechar').focus();fanfarra(r.nota);
+  $('final').style.display='grid';store.set('cena',null);publicar();$('fechar').focus();fanfarra(r.nota);
   ranking.push({nome,nota:r.nota});ranking.sort((a,b)=>b.nota-a.nota);ranking=ranking.slice(0,10);
   store.set('ranking',ranking);desenhar();
   return true;
@@ -938,7 +965,14 @@ $('encerrar').onclick=encerrar;
 $('pular').onclick=()=>{if(largar)largar()};
 
 // trava simples de entrada
-const abrir=()=>{document.body.classList.remove('trancado');$('estilos').firstChild.focus({preventScroll:true})};
+const abrir=()=>{
+  document.body.classList.remove('trancado');acesa();
+  if(recuperada&&fila.length&&!emCena){$('status').textContent='A festa foi recuperada. Aperte ▶ para recomeçar: '+fila[0].titulo;$('fila').querySelector('button').focus()}
+  else $('estilos').firstChild.focus({preventScroll:true});
+};
+// tela apagada derruba a conexão: pede para o aparelho não dormir enquanto a página estiver aberta
+async function acesa(){try{await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!document.body.classList.contains('trancado'))acesa()});
 try{if(sessionStorage.getItem('karaokeOk'))abrir()}catch{}
 $('senha').onsubmit=e=>{
   e.preventDefault();
@@ -967,7 +1001,7 @@ addEventListener('keydown',e=>{
   }
   if(alvo){e.preventDefault();alvo.focus();alvo.scrollIntoView({block:'nearest'})}
 });
-function proxima(){if(fila.length)tocar(fila.shift());else{emCena=null;publicar()}}
+function proxima(){if(fila.length)tocar(fila.shift());else{emCena=null;store.set('cena',null);publicar()}}
 // tira de cena o que estiver acontecendo (contagem, vídeo ou nota) e chama o próximo
 function pularMusica(){
   clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';$('final').style.display='none';
