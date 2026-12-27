@@ -110,3 +110,16 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Testado:** 83 testes passam. A suíte inteira também passou com uma base de 2.000 músicas de mentira (busca em 15 ms, página da TV com 200 KB).
 - **Não testado:** API real, por falta da chave; quantas músicas os canais de verdade rendem; o agendamento, que só vale no branch principal.
 - **Limite conhecido:** vídeo que morre sai do `catalogo.json`, mas a carga do banco não o desativa lá. Resolver quando o app ler o banco.
+
+### Rodada 11 — app para Android TV e Google TV
+- **App em `android/`:** abre a página da TV em tela cheia, sem biblioteca extra. Aparece na tela inicial, não deixa a TV apagar, avisa quando falta internet e volta sozinho, pede permissão para o microfone e não abre outra página. Voltar fecha o que estiver aberto; dois toques saem.
+- **Provado num emulador de Android TV (Android 14)** a cada mudança no app ou na página, no GitHub Actions: tudo o que está acima, senha pelo teclado da TV, setas e OK, teclas de mídia, fila que sobrevive a fechar o app, e nenhuma quebra.
+- **Tamanho de tela de verdade:** a TV informa 960x540 à página, e os testes só iam de 1280x720 para cima. Esse tamanho entrou nos testes e revelou um defeito: numa TV com letra mais larga, o código da sala não cabia. Corrigido.
+- **Vídeos:** os 61 da base foram aceitos pelo player oficial, sem erro de incorporação. No servidor do GitHub, o YouTube recusou (erro 150) tanto o app quanto um Chrome comum.
+- **Testado:** 84 testes das páginas e a prova do app passam.
+- **Não testado:** vídeo tocando até o fim dentro do app, TV e controle de verdade, microfone de verdade.
+- **Falta para a loja:** chave de assinatura própria, conta de desenvolvedor e aprovação do dono do projeto.
+- **O Android pode encerrar o app** se o Google Play Services se atualizar com ele aberto. Ao abrir de novo, a fila continua.
+
+## Loop encerrado em 27/12/2026
+Os itens abertos (3, 4 e 7) dependem da chave do YouTube, do Supabase da VPS e da junção do pull request.
