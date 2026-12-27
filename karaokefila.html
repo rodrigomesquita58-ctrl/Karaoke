@@ -46,7 +46,7 @@ async function pedir(musica,artista,vid){
   const nome=$('nome').value.trim();
   if(!nome){aviso('Escreva o seu nome primeiro.');$('nome').focus();return}
   if(Date.now()-ultimo<15000){aviso('Calma! Espere alguns segundos para pedir outra.');return}
-  ultimo=Date.now();aviso('Enviando...');
+  ultimo=Date.now();aviso(tvFora?'A TV parece estar fechada. Tentando mesmo assim...':'Enviando...');
   try{localStorage.setItem('nome',nome)}catch{}
   try{
     const i=novoId();aguardando={i,musica};clearTimeout(prazoPedido);
@@ -82,6 +82,7 @@ function resposta(texto){
   try{
     const r=JSON.parse(texto);
     if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');aguardando=null;return}
+    if(r.nao&&aguardando&&r.nao===aguardando.i){clearTimeout(prazoPedido);aguardando=null;ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
     if(!esperando||r.para!==esperando)return;
     esperando='';clearTimeout(prazo);
     if(r.erro||!r.itens.length){recado(r.erro||'Nada encontrado.');return}
@@ -96,11 +97,24 @@ function filaNova(texto){
   try{
     const l=JSON.parse(texto);
     $('fila').replaceChildren(...l.map(([c,t])=>{const li=document.createElement('li');li.textContent=c+': '+t;return li}));
-    $('vazia').hidden=l.length>0;
+    pintarFila();
   }catch{}
 };
+// a TV avisa quando abre; se ela fechar ou cair, o broker avisa por ela
+const FORA='A TV está fechada agora. Abra o karaokê nela para pedir música.';
+let tvFora=false;
+function pintarFila(){
+  $('fila').hidden=tvFora;
+  $('vazia').hidden=!tvFora&&$('fila').children.length>0;
+  $('vazia').textContent=tvFora?'A fila aparece quando o karaokê abrir na TV.':'Ainda sem músicas na fila.';
+}
+function estadoTV(texto){
+  tvFora=texto!=='1';pintarFila();
+  if(tvFora&&!aguardando)aviso(FORA);
+  else if(!tvFora&&$('aviso').textContent===FORA)aviso('');
+}
 if(mq){
-  mq.on('connect',()=>mq.subscribe([CANAL+'/res',CANAL+'/fila']));
-  mq.on('message',(t,dados)=>(t.endsWith('/res')?resposta:filaNova)(dados.toString()));
+  mq.on('connect',()=>mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv']));
+  mq.on('message',(t,dados)=>(t.endsWith('/res')?resposta:t.endsWith('/tv')?estadoTV:filaNova)(dados.toString()));
 }else aviso('Não carregou. Atualize a página.');
 </script></body></html>
