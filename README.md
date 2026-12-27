@@ -5,6 +5,18 @@
 
 As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.html` da mesma versão.
 
+## O que publicar
+| Arquivo | Endereço no site | Tipo (`content-type`) |
+|---|---|---|
+| `karaoke.html` | `/karaoke` | `text/html` |
+| `karaokefila.html` | `/karaokefila` | `text/html` |
+| `karaokefila.webmanifest` | `/karaokefila.webmanifest` | `application/manifest+json` |
+| `karaokefila-sw.js` | `/karaokefila-sw.js` | `text/javascript` |
+| `karaokefila-192.png` | `/karaokefila-192.png` | `image/png` |
+| `karaokefila-512.png` | `/karaokefila-512.png` | `image/png` |
+
+As duas páginas vão sempre juntas. Os outros quatro são opcionais: servem para instalar no celular, receber músicas pelo botão Compartilhar do YouTube e abrir sem internet. O endereço e o tipo precisam ser exatamente esses.
+
 ## Modo de teste interno
 Hoje está **ligado**: a sala é sempre 123456, sem precisar digitar código, e o PIN de dono é sempre 1234. Qualquer pessoa com o endereço entra e controla a sala. Antes de abrir ao público, troque `TESTE_INTERNO` para `false` em `karaoke.html` e `karaokefila.html`; aí a sala e o PIN voltam a ser sorteados.
 

@@ -21,10 +21,16 @@ const PLAYER = `window.YT={PlayerState:{ENDED:0,PLAYING:1,PAUSED:2},Player:funct
   setTimeout(()=>o.events.onReady(),0);
 }};onYouTubeIframeAPIReady();`;
 
+// arquivos do app instalável; sem eles no site, a página tem de funcionar igual
+const ARQUIVOS = { '/karaokefila.webmanifest': 'application/manifest+json', '/karaokefila-sw.js': 'text/javascript', '/karaokefila-192.png': 'image/png', '/karaokefila-512.png': 'image/png' };
 async function montar(browser, testeInterno) {
   const aedes = await Aedes.createBroker(), mensagens = [], erros = [], buscas = [];
   aedes.on('publish', (p, cliente) => { if (cliente) mensagens.push({ topico: p.topic, texto: p.payload.toString() }); });
+  let instalavel = false, siteFora = false;
   const servidor = http.createServer((req, res) => {
+    if (siteFora) return req.destroy();
+    const extra = req.url.split('?')[0];
+    if (instalavel && ARQUIVOS[extra]) { res.writeHead(200, { 'content-type': ARQUIVOS[extra], 'cache-control': 'no-store' }); return res.end(fs.readFileSync(path.join(RAIZ, extra))); }
     const arq = PAGINAS[req.url.split('?')[0]];
     if (!arq) { res.writeHead(404); return res.end(); }
     let html = fs.readFileSync(path.join(RAIZ, arq), 'utf8');
@@ -82,6 +88,8 @@ async function montar(browser, testeInterno) {
     },
     // broker fora do ar (true) e de volta (false); quem estava conectado cai
     queda(sim) { foraDoAr = sim; if (sim) for (const c of wss.clients) c.terminate(); },
+    // publica (ou não) os arquivos do app instalável, e derruba o site inteiro
+    instalavel(sim) { instalavel = sim; }, siteFora(sim) { siteFora = sim; festa.queda(sim); if (sim) servidor.closeAllConnections(); },
     sala: tv => tv.evaluate(() => sala),
     async celular(codigo, nome) {
       const ctx = await festa.contexto({ viewport: { width: 390, height: 760 }, hasTouch: true });
@@ -98,6 +106,7 @@ async function montar(browser, testeInterno) {
   return festa;
 }
 
+exports.MQTT = MQTT;
 exports.expect = base.expect;
 exports.test = base.test.extend({
   testeInterno: [false, { option: true }],

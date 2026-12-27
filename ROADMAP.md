@@ -12,7 +12,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
 - [x] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
-- [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV.
+- [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV. *PWA: feito na rodada 8. Falta o app de TV, que fica por último.*
 - [ ] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
 
 ## Regras
@@ -32,7 +32,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no Supabase da VPS. O SQL está em `banco/`, testado com os papéis do Supabase (público só lê, `service_role` grava). Falta rodar na VPS, expor o schema na API e ligar o app, mantendo a cópia embutida como reserva. O Realtime do mesmo Supabase é o candidato para o item 7.
 - **App de TV:** no player do YouTube, o botão "Pular anúncio" só aceita clique; as setas do controle não entram nele. Testar na TV de verdade e considerar no app de Android TV.
 - **Começo da festa:** quando chega o primeiro pedido, alguém ainda precisa apertar ▶ na TV (ou o dono, no celular). Avaliar começar sozinho.
-- **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
+- **Site:** vmalab.com.br só entrega páginas HTML em endereços fixos (em 27/12/2026, qualquer outro arquivo dava 404). Para instalar no celular, ele precisa entregar os quatro arquivos listados no README. Sem eles, a página funciona igual, só não instala.
 
 ## Diário
 
@@ -74,3 +74,8 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Testado:** 62 testes passam. Em 1920x1080, 1366x768 e 1280x720: nenhuma letra do palco menor que 2,2% da altura, três próximos inteiros e nada sobre o player. Uma varredura só com as setas chega a todos os botões do palco, do painel e das configurações. O QR code é lido em todas as situações.
 - **Não testado:** TV e controle de verdade, câmera de celular a 3 metros, e os códigos das teclas de cada marca (os de LG e Samsung vêm da documentação que conheço, sem aparelho para conferir).
 - **Limite:** o painel "Músicas e fila" tem letra menor; ele é para quem opera de perto. De longe, a tela é a do palco.
+
+### Rodada 8 — instalar no celular
+- **Feito:** a página de pedidos pode ser instalada na tela do celular, com ícone próprio. No Android instalado, o Karaokê aparece no botão Compartilhar do YouTube e a música chega com título e capa. A página abre sem internet, com a última lista de músicas, e o pedido feito assim vai quando a rede volta. No iPhone, um botão explica o caminho.
+- **Testado:** 68 testes passam. O Chromium não aponta erro no manifesto nem impedimento para instalar. Testado sem os arquivos novos no site (tudo funciona) e com eles (instalar, compartilhar, abrir sem rede, versão nova ganha da guardada, página da TV fora do alcance).
+- **Não testado:** instalação e Compartilhar em celular de verdade, e o site entregando os arquivos novos.

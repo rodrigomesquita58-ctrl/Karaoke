@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pedir música · Karaokê</title>
+<meta name="theme-color" content="#0f1115"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karaokê">
+<!-- instalar no celular: se estes arquivos não estiverem no site, a página funciona igual, só não instala -->
+<link rel="manifest" href="/karaokefila.webmanifest"><link rel="icon" href="/karaokefila-192.png"><link rel="apple-touch-icon" href="/karaokefila-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0f1115;color:#f3f4f8;font:16px/1.45 system-ui,sans-serif;padding:1.1rem 1rem 3rem}
 main{max-width:30rem;margin:auto}h1{margin:.2rem 0 1rem;font-size:1.6rem}h2{font-size:1.05rem;margin:1.6rem 0 .5rem}
@@ -23,7 +26,8 @@ input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 
 #fila{list-style:none;counter-reset:n}#fila li{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #2a2f3b;counter-increment:n}#fila li::before{content:counter(n);color:#a6adbd;font-weight:700;min-width:1.2rem}
 #fila li>span{flex:1;min-width:0;overflow-wrap:anywhere}#fila li.meu>span{font-weight:700}#fila button{flex:none;width:2.75rem;height:2.75rem;padding:0;background:#2a2f3b}
 #na-sala{margin-top:.8rem;overflow-wrap:anywhere}.discreto{background:none;min-height:2.75rem;color:#9fb0ff;font-weight:500;text-decoration:underline;margin-top:1rem}#form-dono{margin-top:1rem}#form-dono label{display:block;margin-bottom:.5rem}#pin{font-size:1.4rem;text-align:center;letter-spacing:.4em}
-#desistir{margin-top:0}#rede{position:fixed;left:0;right:0;bottom:0;margin:0;padding:.7rem;background:#7a2230;text-align:center;font-weight:700;z-index:5}
+#desistir{margin-top:0}#rede{position:fixed;left:0;right:0;bottom:0;margin:0;padding:.7rem .7rem calc(.7rem + env(safe-area-inset-bottom));background:#7a2230;text-align:center;font-weight:700;z-index:5}
+@supports(padding:max(0px)){body{padding-top:max(1.1rem,env(safe-area-inset-top));padding-bottom:max(3rem,env(safe-area-inset-bottom))}}#como-instalar{color:#a6adbd;margin:.3rem 0}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
@@ -48,6 +52,8 @@ input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 
 <small id="na-sala"></small>
 <button id="sou-dono" class="discreto">Sou o dono da sala</button>
 <form id="form-dono" hidden><label for="pin" id="pin-ajuda">Na TV, abra Configurações, toque em Cadastrar dono e digite o PIN:</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button>Confirmar</button></form>
+<button id="instalar" class="discreto" hidden>📲 Instalar no celular</button>
+<p id="como-instalar" hidden>No iPhone: toque em <b>Compartilhar</b> no navegador e depois em <b>Adicionar à Tela de Início</b>.</p>
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -226,7 +232,7 @@ function procurar(texto){
   return{itens:[],parecidas:false};
 }
 // a lista de músicas vem da TV, que é o único lugar onde o catálogo é escrito
-function catalogoNovo(texto){
+function catalogoNovo(texto,guardado){
   try{
     const l=JSON.parse(texto);if(!Array.isArray(l)||!l.length)return;
     cat=l.map(([e,itens])=>[String(e),itens.map(([m,a])=>[String(m),String(a)])]);
@@ -234,6 +240,7 @@ function catalogoNovo(texto){
     if(!cat.some(c=>c[0]===estilo))estilo=cat[0][0];
     $('estilos').replaceChildren(...cat.map(([e])=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;inteira=false;$('filtro').value='';mostrar()};return b}));
     mostrar();
+    if(!guardado)try{localStorage.setItem('catalogo',texto)}catch{}
   }catch{}
 }
 $('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar();verLink()};
@@ -243,6 +250,16 @@ function linkYT(t){
   if(!link)return /https?:\/\//i.test(t)?{}:null;
   const m=link[0].match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/i);
   return m?{id:m[1]}:{};
+}
+// música recebida pelo botão Compartilhar do YouTube, com o app instalado no Android
+function receberCompartilhado(){
+  const q=new URLSearchParams(location.search),partes=['url','text','title'].map(k=>q.get(k)||'').filter(Boolean);
+  if(!partes.length)return;
+  // sai do endereço, para recarregar a página não trazer a música de novo
+  history.replaceState(null,'',location.pathname+location.hash);
+  const com=partes.find(t=>linkYT(t)?.id);
+  if(!com){aviso('Não achei um link do YouTube no que foi compartilhado.');return}
+  $('filtro').value=com.slice(0,500);$('filtro').oninput();
 }
 // título e capa vêm do oEmbed oficial do YouTube, que não usa chave e recusa vídeo que não toca em outros sites
 const vistos={};
@@ -369,6 +386,9 @@ else{
   const troca=document.createElement('a');troca.href='#';troca.textContent='trocar';troca.onclick=e=>{e.preventDefault();irPara('')};
   $('qual').append('Sala '+sala.toUpperCase().replace(/^(...)/,'$1 '),...(TESTE_INTERNO?[' (teste interno)']:[' · ',troca]));
   $('app').hidden=false;mostrar();
+  // o último catálogo fica guardado: a lista aparece na hora, mesmo sem rede
+  try{const g=localStorage.getItem('catalogo');if(g)catalogoNovo(g,true)}catch{}
+  receberCompartilhado();
   if(mq){
     // sem notícia da TV logo depois de conectar: a sala nunca foi aberta (código errado ou antigo)
     mq.on('connect',()=>{
@@ -383,4 +403,16 @@ else{
     mq.on('message',(t,dados)=>destino[t.slice(CANAL.length+1)]?.(dados.toString()));
   }else aviso('Não carregou. Atualize a página.');
 }
+// instalar no celular: o Android oferece sozinho; no iPhone é pelo menu do navegador
+let ofertaInstalar=null;
+const instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ofertaInstalar=e;$('instalar').hidden=instalado});
+addEventListener('appinstalled',()=>{$('instalar').hidden=true;aviso('Instalado! O karaokê está na tela do seu celular.')});
+if(iphone&&!instalado)$('instalar').hidden=false;
+$('instalar').onclick=async()=>{
+  if(!ofertaInstalar){$('como-instalar').hidden=!$('como-instalar').hidden;return}
+  const oferta=ofertaInstalar;ofertaInstalar=null;$('instalar').hidden=true;await oferta.prompt();
+};
+navigator.serviceWorker?.register('/karaokefila-sw.js',{scope:'/karaokefila'}).catch(()=>{});
 </script></body></html>
