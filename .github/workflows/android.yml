@@ -13,6 +13,10 @@ jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        video: ['swangle_indirect', 'guest', 'swiftshader_indirect -feature -Vulkan']
     env:
       JAVA_HOME_ESCOLHIDO: JAVA_HOME_17_X64
       IMAGEM: system-images;android-34;android-tv;x86
@@ -32,7 +36,7 @@ jobs:
           ls -la build/app
       - uses: actions/upload-artifact@v4
         with:
-          name: karaoke-tv
+          name: karaoke-tv-${{ strategy.job-index }}
           path: android/build/app/karaoke-tv.apk
       - name: Ligar o emulador de Android TV
         run: |
@@ -46,7 +50,7 @@ jobs:
           ADB="$ANDROID_HOME/platform-tools/adb"; mkdir -p ~/.android
           [ -f ~/.android/adbkey ] || "$ADB" keygen ~/.android/adbkey
           "$ADB" start-server
-          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-boot-anim -noaudio -gpu ${{ matrix.video }} -memory 3072 > "$RUNNER_TEMP/emulador.log" 2>&1 &
           EMU=$!
           for i in $(seq 120); do
             kill -0 $EMU 2>/dev/null || { echo 'o emulador parou'; break; }
@@ -66,5 +70,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fotos-do-emulador
+          name: fotos-do-emulador-${{ strategy.job-index }}
           path: android/build/fotos
