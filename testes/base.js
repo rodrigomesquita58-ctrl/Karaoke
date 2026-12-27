@@ -39,6 +39,8 @@ async function montar(browser) {
 
   const festa = {
     aedes, mensagens, erros, buscas, origem,
+    // o que o YouTube responde sobre cada vídeo: título, código de erro ou 'fora do ar'
+    videos: {}, conferidos: [],
     // resposta da busca do YouTube; o teste pode trocar
     respostaBusca: { items: [{ id: { videoId: 'busca000001' }, snippet: { title: 'Música Achada &amp; Cia (Karaokê)', thumbnails: { default: { url: 'https://i.ytimg.com/x.jpg' } } } }] },
     contexto: opcoes => browser.newContext({ permissions: ['microphone'], ...opcoes }),
@@ -51,6 +53,13 @@ async function montar(browser) {
         if (u.includes('/qrcode.min.js')) return js(QR);
         if (u.includes('youtube.com/iframe_api')) return js(PLAYER);
         if (u.includes('googleapis.com/youtube/v3/search')) { buscas.push(u); return r.fulfill({ json: festa.respostaBusca, headers: { 'access-control-allow-origin': '*' } }); }
+        if (u.startsWith('https://www.youtube.com/oembed')) {
+          const id = new URL(new URL(u).searchParams.get('url')).searchParams.get('v'), v = festa.videos[id] ?? 400;
+          festa.conferidos.push(id);
+          if (v === 'fora do ar') return r.abort();
+          return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, ...(typeof v === 'number' ? { status: v, body: 'erro' } : { json: { title: v } }) });
+        }
+        if (u.startsWith('https://i.ytimg.com/')) return r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#357"/></svg>' });
         return r.abort();
       });
       pg.on('pageerror', e => erros.push(`${url}: ${e.message}`));

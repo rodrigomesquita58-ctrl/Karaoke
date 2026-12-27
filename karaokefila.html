@@ -14,6 +14,8 @@ small{display:block;color:#a6adbd;font-weight:400}li{margin-bottom:.15rem}
 ul button{display:flex;align-items:center;justify-content:space-between;gap:.7rem}ul button::after{content:'+ Fila';flex:none;background:#4c63e6;border-radius:8px;padding:.45rem .75rem;font-size:.9rem;font-weight:700}
 #porta label{display:block;margin-bottom:.4rem;font-weight:700}#codigo{font-size:1.4rem;text-align:center;letter-spacing:.2em;text-transform:uppercase}
 #qual{margin-bottom:.7rem}#qual a{color:#9fb0ff}[hidden]{display:none!important}
+#video{background:#191c23;border:1px solid #333a49;border-radius:12px;padding:.7rem}#video img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+#video p{margin:.6rem 0;font-weight:700;overflow-wrap:anywhere}#video p:only-child{margin:0}#video small{margin:-.3rem 0 .6rem}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
@@ -21,9 +23,10 @@ ul button{display:flex;align-items:center;justify-content:space-between;gap:.7re
 <div id="app" hidden>
 <small id="qual"></small>
 <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome">
-<input id="filtro" placeholder="Procurar música ou artista" maxlength="80" aria-label="Procurar música">
+<input id="filtro" placeholder="Música, artista ou link do YouTube" maxlength="500" autocomplete="off" aria-label="Procurar música ou colar link do YouTube">
 <div class="chips" id="estilos"></div>
 <button id="yt" hidden></button>
+<div id="video" role="status" hidden></div>
 <ul id="achou" style="margin-top:.6rem"></ul>
 <ul id="lista"></ul><small id="espera">Conectando à TV...</small>
 <button id="livre" hidden></button>
@@ -66,13 +69,14 @@ async function pedir(musica,artista,vid){
   ultimo=Date.now();aviso(tvFora?'A TV parece estar fechada. Tentando mesmo assim...':'Enviando...');
   try{localStorage.setItem('nome',nome)}catch{}
   try{
-    const i=novoId();aguardando={i,musica};clearTimeout(prazoPedido);
+    const i=novoId();aguardando={i,musica,vid};clearTimeout(prazoPedido);
     prazoPedido=setTimeout(()=>{aguardando=null;ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.')},10000);
     await enviar({i,nome,musica,artista,vid});
   }catch(x){clearTimeout(prazoPedido);ultimo=0;aviso('Não foi enviado ('+(bloqueio||x.message)+'). Toque de novo.')}
 }
 function mostrar(){
-  const texto=$('filtro').value.trim(),q=simples(texto);
+  const colado=linkYT($('filtro').value),texto=colado?'':$('filtro').value.trim().slice(0,80),q=simples(texto);
+  $('estilos').hidden=$('lista').hidden=!!colado;
   [...$('estilos').children].forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===estilo));
   const itens=q?cat.flatMap(c=>c[1]).filter(x=>simples(x[0]+' '+x[1]).includes(q)):(cat.find(c=>c[0]===estilo)||['',[]])[1];
   $('lista').replaceChildren(...itens.map(([m,a])=>{
@@ -93,22 +97,60 @@ function catalogoNovo(texto){
     mostrar();
   }catch{}
 }
-$('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar()};
+$('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar();verLink()};
+// link colado: aceita youtube.com, youtu.be, shorts, YouTube Music e o texto do botão Compartilhar
+function linkYT(t){
+  const link=t.match(/(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/\S*/i);
+  if(!link)return /https?:\/\//i.test(t)?{}:null;
+  const m=link[0].match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/i);
+  return m?{id:m[1]}:{};
+}
+// título e capa vêm do oEmbed oficial do YouTube, que não usa chave e recusa vídeo que não toca em outros sites
+const vistos={};
+async function dadosDoVideo(id){
+  if(vistos[id])return vistos[id];
+  const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),{signal:AbortSignal.timeout(8000)});
+  if(r.status===401||r.status===403)return vistos[id]={erro:'Esse vídeo é privado ou o dono não deixa tocar fora do YouTube. Procure outra versão.'};
+  if(r.status===400||r.status===404)return vistos[id]={erro:'Esse vídeo não existe mais. Confira o link.'};
+  if(!r.ok)throw new Error('resposta '+r.status);
+  const d=await r.json();
+  return vistos[id]={titulo:String(d.title||'').trim().slice(0,80)||'Vídeo do YouTube'};
+}
+let mostrado='';
+async function verLink(){
+  const caixa=$('video'),l=linkYT($('filtro').value),texto=t=>{const p=document.createElement('p');p.textContent=t;return p};
+  if(!l){mostrado='';caixa.hidden=true;caixa.replaceChildren();return}
+  caixa.hidden=false;
+  if(!l.id){mostrado='';caixa.replaceChildren(texto('Esse link não é de um vídeo do YouTube. Abra o vídeo, toque em Compartilhar e copie o link.'));return}
+  if(mostrado===l.id)return;
+  mostrado=l.id;caixa.replaceChildren(texto('Conferindo o vídeo...'));
+  let v;try{v=await dadosDoVideo(l.id)}catch{v={titulo:'Vídeo do YouTube',aviso:'Não consegui conferir este vídeo agora. Você pode pedir assim mesmo.'}}
+  if(mostrado!==l.id)return;
+  if(v.erro){caixa.replaceChildren(texto(v.erro));return}
+  const capa=new Image(),b=document.createElement('button'),nota=document.createElement('small');
+  capa.alt='';capa.src='https://i.ytimg.com/vi/'+l.id+'/hqdefault.jpg';capa.onerror=()=>capa.remove();
+  nota.textContent=v.aviso||(/karao|videok|playback|instrumental/i.test(simples(v.titulo))?'':'O título não fala em karaokê: pode vir com a voz do cantor.');
+  b.textContent='Pedir esta música';b.onclick=()=>pedir(v.titulo,'',l.id);
+  caixa.replaceChildren(capa,texto(v.titulo),...(nota.textContent?[nota]:[]),b);
+}
 // a busca é feita pela TV, que devolve os vídeos
 let esperando='',prazo=null;
 function recado(t){const li=document.createElement('li');li.textContent=t;$('achou').replaceChildren(li)}
 $('yt').onclick=async()=>{
-  const busca=$('filtro').value.trim();if(!busca)return;
+  const busca=$('filtro').value.trim().slice(0,80);if(!busca)return;
   esperando=Math.random().toString(36).slice(2,12);clearTimeout(prazo);recado('Buscando no YouTube...');
   prazo=setTimeout(()=>{esperando='';recado('A TV não respondeu. Confira se o karaokê está aberto lá.')},12000);
   try{await enviar({i:novoId(),busca,para:esperando})}
   catch(x){clearTimeout(prazo);recado('Não foi enviado ('+(bloqueio||x.message)+').')}
 };
-$('filtro').onkeydown=e=>{if(e.key==='Enter')$('yt').click()};
+$('filtro').onkeydown=e=>{if(e.key==='Enter')(linkYT($('filtro').value)?$('video').querySelector('button'):$('yt'))?.click()};
 function resposta(texto){
   try{
     const r=JSON.parse(texto);
-    if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');aguardando=null;return}
+    if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');
+      // link atendido: limpa o campo para o próximo pedido
+      if(aguardando.vid&&linkYT($('filtro').value)?.id===aguardando.vid){$('filtro').value='';$('filtro').oninput()}
+      aguardando=null;return}
     if(r.nao&&aguardando&&r.nao===aguardando.i){clearTimeout(prazoPedido);aguardando=null;ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
     if(!esperando||r.para!==esperando)return;
     esperando='';clearTimeout(prazo);

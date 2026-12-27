@@ -5,7 +5,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 ## Lista, em ordem
 
 - [x] 1. **Testes no repositório:** fluxo celular → TV com broker e player falsos, com um comando e no GitHub Actions.
-- [ ] 2. **Colar link do YouTube no celular:** youtube.com, youtu.be, shorts e o link do botão Compartilhar; título e capa antes de pedir; aviso na hora se o vídeo não puder tocar no app.
+- [x] 2. **Colar link do YouTube no celular:** youtube.com, youtu.be, shorts e o link do botão Compartilhar; título e capa antes de pedir; aviso na hora se o vídeo não puder tocar no app.
 - [ ] 3. **Base em arquivo próprio (`catalogo.json`):** música, artista, estilo, idioma, vídeos em ordem de preferência e data da verificação. Migrar as 92 músicas e achar vídeo para as 62 que não têm. *Depende da chave do YouTube para achar e conferir vídeos.*
 - [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Depende da chave do YouTube.*
 - [ ] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
@@ -25,9 +25,19 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - Não enfraquecer nem apagar teste para passar.
 - Pedir aprovação antes de juntar o pull request, publicar no site, criar serviço pago ou banco de dados, ou publicar em loja.
 
+## Descobertas a tratar
+
+- **Item 3:** em 27/12/2026, 17 dos 78 vídeos fixos do catálogo não tocavam mais no app (8 não existem, 9 são privados ou proibidos fora do YouTube), conferidos pelo oEmbed. Músicas que ficaram sem nenhum vídeo: Aí Já Era, Amo Noite e Dia, Sweet Caroline, Don't Stop Believin', Dancing Queen. Causa provável de parte da falha relatada em 24/12.
+- **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
+
 ## Diário
 
 ### Rodada 1 — testes
 - **Feito:** 21 testes em `testes/`, com broker MQTT local e player do YouTube falso. Cobrem sala e QR code, pedidos, recusas, busca, fila, nota e vídeos recusados. Rodam a cada pull request.
 - **Testado:** os 21 passam. Três defeitos reintroduzidos de propósito (fila que trava, salas misturadas, chave vazando) foram pegos.
 - **Não testado:** broker público real, reprodução real no YouTube, câmera de celular lendo o QR code na TV, microfone com voz de verdade.
+
+### Rodada 2 — link do YouTube no celular
+- **Feito:** o campo de procurar aceita link do YouTube (youtube.com, youtu.be, shorts, YouTube Music e o texto do Compartilhar). Mostra capa e título antes de pedir, avisa na hora se o vídeo não existe, é privado ou não toca fora do YouTube, e alerta quando o título não fala em karaokê. Usa o oEmbed oficial, sem chave e sem cota.
+- **Testado:** 25 testes passam. Contra o YouTube real, um vídeo válido trouxe o título e um inexistente foi recusado.
+- **Não testado:** colar em iPhone e Android de verdade. O oEmbed não informa bloqueio por país; nesse caso a TV só descobre ao tocar e procura outra versão.
