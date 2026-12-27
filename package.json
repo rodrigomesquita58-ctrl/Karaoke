@@ -1,0 +1,17 @@
+{
+  "name": "karaoke",
+  "private": true,
+  "description": "Testes das páginas do karaokê. As páginas em si não precisam de build.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "aedes": "2.2.1",
+    "jsqr": "1.4.0",
+    "mqtt": "5.10.1",
+    "pngjs": "7.0.0",
+    "qrcodejs": "1.0.0",
+    "ws": "8.23.4"
+  }
+}

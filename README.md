@@ -22,3 +22,22 @@ As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.htm
 ## Pendências
 - Envio do celular para a TV funciona em teste local com broker de teste, mas ainda não foi confirmado em uso real, no `broker.emqx.io`.
 - Falha de reprodução relatada em 24/12, sem causa confirmada. A lista de vídeos recusados, que antes era permanente, é uma causa possível.
+
+## Testes
+Precisa do Node 22. Na primeira vez:
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+Depois, para rodar tudo:
+
+```bash
+npm test
+```
+
+Os testes abrem as duas páginas num navegador com um broker e um player do YouTube falsos, sem acessar a internet. O que falta fazer no app está em [ROADMAP.md](ROADMAP.md).
