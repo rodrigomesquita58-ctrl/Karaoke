@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Karaokê</string>
+    <string name="abrindo">Abrindo o karaokê…</string>
+    <string name="sem_conexao">Sem conexão com o karaokê.\nConfira a internet da TV. Tentando de novo sozinho…</string>
+    <string name="sair">Aperte Voltar de novo para sair</string>
+    <string name="antigo">O navegador desta TV é antigo demais.\nAbra a Play Store, atualize o “Android System WebView” e abra o karaokê de novo.</string>
+    <style name="Tela" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <color name="fundo">#0f1115</color>
+</resources>

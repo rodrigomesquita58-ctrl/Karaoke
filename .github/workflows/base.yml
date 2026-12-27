@@ -1,0 +1,36 @@
+# Robô da base: confere os vídeos e acrescenta músicas todo dia. O agendamento só vale no branch principal.
+# Com o segredo YOUTUBE_API_KEY ele usa a API do YouTube; sem ele, só tira os vídeos que morreram.
+name: Base de músicas
+on:
+  schedule:
+    - cron: '43 7 * * *' # 4h43 em Brasília
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: base-de-musicas
+jobs:
+  robo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Atualizar a base
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          if [ -n "$YOUTUBE_API_KEY" ]; then npm run -s base -- robo
+          else npm run -s base -- conferir && npm run -s base -- sql; fi
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      # só chega aqui se todos os testes passaram, e só estes arquivos entram
+      - name: Guardar
+        run: |
+          git add catalogo.json karaoke.html banco/002_musicas.sql ferramentas/canais.json 2>/dev/null || git add catalogo.json karaoke.html banco/002_musicas.sql
+          git diff --cached --quiet && exit 0
+          git -c user.name='Robô da base' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Base de músicas atualizada pelo robô'
+          git pull --rebase && git push

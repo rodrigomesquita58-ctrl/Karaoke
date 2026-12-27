@@ -1,0 +1,70 @@
+# Monta o app de TV e prova num emulador de Android TV. O APK fica em "Artifacts", na página da execução.
+name: App de TV
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml', 'karaoke.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-de-tv-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JAVA_HOME_ESCOLHIDO: JAVA_HOME_17_X64
+      IMAGEM: system-images;android-34;android-tv;x86
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Montar
+        working-directory: android
+        run: |
+          export JAVA_HOME="${!JAVA_HOME_ESCOLHIDO}"
+          ./gradlew --no-daemon lintRelease assembleRelease assembleDebug
+          mkdir -p build/app && cp app/build/outputs/apk/release/app-release.apk build/app/karaoke-tv.apk
+          ls -la build/app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-tv
+          path: android/build/app/karaoke-tv.apk
+      - name: Ligar o emulador de Android TV
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          F="$ANDROID_HOME/cmdline-tools/latest/bin"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | "$F/sdkmanager" --install emulator platform-tools "$IMAGEM" > /dev/null
+          echo no | "$F/avdmanager" create avd -n tv -k "$IMAGEM" -d tv_1080p
+          # a chave de acesso nasce antes: se o adb e o emulador a criarem ao mesmo tempo, um recusa o outro
+          ADB="$ANDROID_HOME/platform-tools/adb"; mkdir -p ~/.android
+          [ -f ~/.android/adbkey ] || "$ADB" keygen ~/.android/adbkey
+          "$ADB" start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-boot-anim -noaudio -gpu swangle_indirect -memory 3072 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          EMU=$!
+          for i in $(seq 120); do
+            kill -0 $EMU 2>/dev/null || { echo 'o emulador parou'; break; }
+            [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && { echo "ligou em $((i * 2)) s"; exit 0; }
+            sleep 2
+          done
+          tail -40 "$RUNNER_TEMP/emulador.log"; exit 1
+      - name: Provar o app
+        run: node android/teste/app.js android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Registro do emulador
+        if: failure()
+        run: |
+          adb devices; pgrep -af qemu | cut -c1-120 || echo 'o emulador não está mais rodando'
+          free -m | head -2; sudo dmesg | tail -5; tail -60 "$RUNNER_TEMP/emulador.log"
+          echo '--- quebras'; timeout 20 adb logcat -d -b crash | tail -50 || true
+          echo '--- vida do app'; timeout 20 adb logcat -d -b events -b system -b main | grep -E 'vmalab|Force stopping|WebViewUpdate|am_kill|am_proc_died|adbd' | grep -v 'katniss\|chromium\|AppsFilter\|auditd' | tail -50 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-do-emulador
+          path: android/build/fotos

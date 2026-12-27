@@ -1,6 +1,9 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pedir música · Karaokê</title>
+<meta name="theme-color" content="#0f1115"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karaokê">
+<!-- instalar no celular: se estes arquivos não estiverem no site, a página funciona igual, só não instala -->
+<link rel="manifest" href="/karaokefila.webmanifest"><link rel="icon" href="/karaokefila-192.png"><link rel="apple-touch-icon" href="/karaokefila-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0f1115;color:#f3f4f8;font:16px/1.45 system-ui,sans-serif;padding:1.1rem 1rem 3rem}
 main{max-width:30rem;margin:auto}h1{margin:.2rem 0 1rem;font-size:1.6rem}h2{font-size:1.05rem;margin:1.6rem 0 .5rem}
@@ -11,96 +14,452 @@ input{margin-bottom:.6rem}button{cursor:pointer;background:#4c63e6;border:0;font
 ul,ol{margin:0;padding:0;list-style-position:inside}ul{list-style:none}ul button{text-align:left;background:#191c23;margin-bottom:.4rem;font-weight:600}
 small{display:block;color:#a6adbd;font-weight:400}li{margin-bottom:.15rem}
 #aviso{position:sticky;top:0;z-index:2;background:#f5c451;color:#111;padding:.7rem;border-radius:10px;font-weight:700;margin-bottom:.8rem}#aviso:empty{display:none}
-ul button{display:flex;align-items:center;justify-content:space-between;gap:.7rem}ul button::after{content:'+ Fila';flex:none;background:#4c63e6;border-radius:8px;padding:.45rem .75rem;font-size:.9rem;font-weight:700}
+ul button{display:flex;align-items:center;justify-content:space-between;gap:.7rem}ul button:not(.estrela)::after{content:'+ Fila';flex:none;background:#4c63e6;border-radius:8px;padding:.45rem .75rem;font-size:.9rem;font-weight:700}
+#porta label{display:block;margin-bottom:.4rem;font-weight:700}#codigo{font-size:1.4rem;text-align:center;letter-spacing:.2em;text-transform:uppercase}
+#qual{margin-bottom:.7rem}#qual a{color:#9fb0ff}[hidden]{display:none!important}
+#video{background:#191c23;border:1px solid #333a49;border-radius:12px;padding:.7rem}#video img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
+#video p{margin:.6rem 0;font-weight:700;overflow-wrap:anywhere}#video p:only-child{margin:0}#video small{margin:-.3rem 0 .6rem}
+input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 .5rem}#yt{margin:.2rem 0 .6rem}#livre{background:#2a2f3b;font-weight:500;margin-top:.2rem}
+#achou img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}#achou button{justify-content:flex-start}#achou button span{flex:1;min-width:0;overflow-wrap:anywhere}
+#cena{background:#191c23;border:1px solid #4c63e6;border-radius:12px;padding:.7rem;margin-bottom:.6rem}#cena b,#cena span{display:block;overflow-wrap:anywhere}
+#controles{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}#c-vol{grid-column:1/-1;display:flex;align-items:center;gap:.7rem;color:#a6adbd}#volume{flex:1;margin:0;padding:0;border:0;accent-color:#4c63e6}
+#fila{list-style:none;counter-reset:n}#fila li{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #2a2f3b;counter-increment:n}#fila li::before{content:counter(n);color:#a6adbd;font-weight:700;min-width:1.2rem}
+#fila li>span{flex:1;min-width:0;overflow-wrap:anywhere}#fila li.meu>span{font-weight:700}#fila button{flex:none;width:2.75rem;height:2.75rem;padding:0;background:#2a2f3b}
+#na-sala{margin-top:.8rem;overflow-wrap:anywhere}.discreto{background:none;min-height:2.75rem;color:#9fb0ff;font-weight:500;text-decoration:underline;margin-top:1rem}#form-dono{margin-top:1rem}#form-dono label{display:block;margin-bottom:.5rem}#pin{font-size:1.4rem;text-align:center;letter-spacing:.4em}
+#desistir{margin-top:0}#rede{position:fixed;left:0;right:0;bottom:0;margin:0;padding:.7rem .7rem calc(.7rem + env(safe-area-inset-bottom));background:#7a2230;text-align:center;font-weight:700;z-index:5}
+#em-dupla{margin:-.2rem 0 .5rem;text-align:left;width:auto;padding:.3rem 0}
+#lista li,#achou li{display:flex;gap:.4rem}#lista li>button:first-child,#achou li>button:first-child{flex:1;min-width:0}#lista span,#achou span{min-width:0;overflow-wrap:anywhere}
+.estrela,ul .estrela{flex:none;width:2.9rem;padding:0;background:none;color:#a6adbd;font-size:1.5rem;display:grid;place-items:center;text-align:center}.estrela[aria-pressed=true]{color:#f5c451}#video .estrela{width:100%;min-height:2.75rem;font-size:1rem}
+#ranking,#cantadas{list-style:none}#ranking li,#cantadas li{display:flex;gap:.6rem;padding:.45rem 0;border-bottom:1px solid #2a2f3b}#ranking span,#cantadas span{flex:1;min-width:0;overflow-wrap:anywhere}#noite b{color:#f5c451}#noite summary{cursor:pointer;padding:.7rem 0;color:#a6adbd}
+@supports(padding:max(0px)){body{padding-top:max(1.1rem,env(safe-area-inset-top));padding-bottom:max(3rem,env(safe-area-inset-bottom))}}#como-instalar{color:#a6adbd;margin:.3rem 0}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
+<button id="desistir" class="discreto" hidden>Desistir desse pedido</button>
+<p id="rede" role="status" hidden>Sem conexão. Reconectando...</p>
+<form id="porta" hidden><label for="codigo">Código da sala (aparece na TV, embaixo do QR code)</label><input id="codigo" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX"><button>Entrar</button></form>
+<div id="app" hidden>
+<small id="qual"></small>
+<div id="cena" hidden><small id="cena-estado"></small><b id="cena-quem"></b><span id="cena-titulo"></span></div>
+<div id="controles" hidden><button id="c-tocar"></button><button id="c-pular">⏭ Pular</button><label id="c-vol">Volume<input id="volume" type="range" min="0" max="100" step="5"></label></div>
 <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome">
-<input id="filtro" placeholder="Procurar música ou artista" maxlength="80" aria-label="Procurar música">
+<button id="em-dupla" class="discreto" aria-expanded="false">👥 Cantar em dupla</button>
+<input id="parceiro" placeholder="Quem canta com você?" maxlength="30" autocomplete="off" list="gente" aria-label="Quem canta com você" hidden><datalist id="gente"></datalist>
+<input id="filtro" type="search" enterkeyhint="search" placeholder="Música, artista ou link do YouTube" maxlength="500" autocomplete="off" aria-label="Procurar música ou colar link do YouTube">
 <div class="chips" id="estilos"></div>
+<div id="video" role="status" hidden></div>
+<small id="dica" role="status" hidden></small>
+<ul id="lista"></ul><button id="mais" class="discreto" hidden></button><small id="espera">Conectando à TV...</small>
 <button id="yt" hidden></button>
-<ul id="achou" style="margin-top:.6rem"></ul>
-<ul id="lista"></ul>
+<ul id="achou"></ul>
 <button id="livre" hidden></button>
-<h2>Fila na TV</h2><ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
+<h2>Fila na TV</h2>
+<ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
+<small id="na-sala"></small>
+<div id="noite" hidden><div id="bloco-ranking"><h2>🏆 Ranking da noite</h2><ol id="ranking"></ol></div><details><summary>Já cantaram</summary><ol id="cantadas"></ol></details></div>
+<button id="sou-dono" class="discreto">Sou o dono da sala</button>
+<form id="form-dono" hidden><label for="pin" id="pin-ajuda">Na TV, abra Configurações, toque em Cadastrar dono e digite o PIN:</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button>Confirmar</button></form>
+<button id="instalar" class="discreto" hidden>📲 Instalar no celular</button>
+<p id="como-instalar" hidden>No iPhone: toque em <b>Compartilhar</b> no navegador e depois em <b>Adicionar à Tela de Início</b>.</p>
+</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-const CANAL='vmakaraoke-eb4a6e220b04a28b',cat=[["Sertanejo", [["Evidências", "Chitãozinho & Xororó"], ["É o Amor", "Zezé Di Camargo & Luciano"], ["Boate Azul", "Bruno & Marrone"], ["Infiel", "Marília Mendonça"], ["Borboletas", "Victor & Leo"], ["Seu Perfil", "Henrique & Juliano"], ["A Maior Saudade", "Henrique & Juliano"], ["Vem Pra Minha Vida", "Henrique & Juliano"], ["Aí Já Era", "Jorge & Mateus"], ["Amo Noite e Dia", "Jorge & Mateus"], ["Todo Mundo Menos Você", "Marília Mendonça, Maiara & Maraisa"], ["Presepada", "Marília Mendonça, Maiara & Maraisa"], ["Motel Afrodite", "Marília Mendonça, Maiara & Maraisa"], ["Fã Clube", "Marília Mendonça, Maiara & Maraisa"], ["Fio de Cabelo", "Chitãozinho & Xororó"], ["Pense em Mim", "Leandro & Leonardo"], ["Entre Tapas e Beijos", "Leandro & Leonardo"], ["Dormi na Praça", "Bruno & Marrone"], ["Telefone Mudo", "Trio Parada Dura"], ["Romaria", "Renato Teixeira"], ["Chalana", "Almir Sater"], ["Menino da Porteira", "Sérgio Reis"], ["Estou Apaixonado", "João Paulo & Daniel"], ["Meteoro", "Luan Santana"], ["Fui Fiel", "Gusttavo Lima"], ["Balada", "Gusttavo Lima"], ["Ai Se Eu Te Pego", "Michel Teló"], ["Camaro Amarelo", "Munhoz & Mariano"], ["Sosseguei", "Jorge & Mateus"], ["Cuida Bem Dela", "Henrique & Juliano"], ["Medo Bobo", "Maiara & Maraisa"], ["10%", "Maiara & Maraisa"], ["50 Reais", "Naiara Azevedo"], ["Eu Sei de Cor", "Marília Mendonça"]]], ["Pagode", [["Deixa Acontecer", "Grupo Revelação"], ["Cheia de Manias", "Raça Negra"], ["Telegrama", "Exaltasamba"], ["Dói Demais", "Só Pra Contrariar"], ["Lancinho", "Turma do Pagode"], ["Marrom Bombom", "Os Morenos"], ["Que Se Chama Amor", "Só Pra Contrariar"], ["Depois do Prazer", "Só Pra Contrariar"], ["Essa Tal Liberdade", "Só Pra Contrariar"], ["Me Apaixonei pela Pessoa Errada", "Exaltasamba"], ["Recado à Minha Amada", "Katinguelê"], ["Inaraí", "Katinguelê"], ["Tá Escrito", "Grupo Revelação"], ["Deixa a Vida Me Levar", "Zeca Pagodinho"], ["Verdade", "Zeca Pagodinho"], ["Trem das Onze", "Demônios da Garoa"]]], ["Rock e pop", [["Tempo Perdido", "Legião Urbana"], ["Exagerado", "Cazuza"], ["Anna Júlia", "Los Hermanos"], ["Show das Poderosas", "Anitta"], ["Garota Nacional", "Skank"], ["Primeiros Erros", "Capital Inicial"], ["Sapato Velho", "Roupa Nova"], ["Pais e Filhos", "Legião Urbana"], ["Faroeste Caboclo", "Legião Urbana"], ["Pro Dia Nascer Feliz", "Barão Vermelho"], ["Epitáfio", "Titãs"], ["Mulher de Fases", "Raimundos"], ["Malandragem", "Cássia Eller"], ["Ovelha Negra", "Rita Lee"], ["Lanterna dos Afogados", "Os Paralamas do Sucesso"], ["Vou Deixar", "Skank"], ["Envolver", "Anitta"]]], ["Internacional", [["Bohemian Rhapsody", "Queen"], ["I Will Survive", "Gloria Gaynor"], ["Sweet Caroline", "Neil Diamond"], ["Don't Stop Believin'", "Journey"], ["Dancing Queen", "ABBA"], ["We Are the Champions", "Queen"], ["My Way", "Frank Sinatra"], ["Imagine", "John Lennon"], ["Hey Jude", "The Beatles"], ["Let It Be", "The Beatles"], ["Total Eclipse of the Heart", "Bonnie Tyler"], ["Livin' on a Prayer", "Bon Jovi"], ["Wannabe", "Spice Girls"], ["Zombie", "The Cranberries"], ["Shallow", "Lady Gaga e Bradley Cooper"]]], ["Forró e MPB", [["Xote das Meninas", "Luiz Gonzaga"], ["Asa Branca", "Luiz Gonzaga"], ["Anunciação", "Alceu Valença"], ["Xote dos Milagres", "Falamansa"], ["Rindo à Toa", "Falamansa"], ["Você Não Vale Nada", "Calcinha Preta"], ["Chupa que é de Uva", "Aviões do Forró"], ["Como Nossos Pais", "Elis Regina"], ["Andança", "Beth Carvalho"], ["Garota de Ipanema", "Tom Jobim"]]]];
+// TESTE INTERNO: enquanto for true, a sala é sempre a mesma e o PIN de dono é sempre 1234.
+// Antes de abrir para o público, troque para false nas duas páginas (karaoke.html e karaokefila.html).
+const TESTE_INTERNO=true;
 const $=id=>document.getElementById(id);
+// a sala é o código da TV: vem no QR code (depois do #) ou é digitada
+const limpa=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),valida=x=>/^[a-z0-9]{6}$/.test(x);
+let sala=TESTE_INTERNO?'123456':limpa(location.hash.slice(1));
+if(!valida(sala))try{sala=limpa(localStorage.getItem('sala'))}catch{}
+if(!valida(sala))sala='';
+function irPara(codigo){
+  try{codigo?localStorage.setItem('sala',codigo):localStorage.removeItem('sala')}catch{}
+  history.replaceState(null,'',location.pathname+location.search+(codigo?'#'+codigo:''));location.reload();
+}
+addEventListener('hashchange',()=>location.reload());
+const CANAL='vmakaraoke-eb4a6e220b04a28b-'+sala;
+let cat=[];
 const simples=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let estilo=cat[0][0],ultimo=0,bloqueio='';
+let estilo='',ultimo=0,bloqueio='';
 addEventListener('securitypolicyviolation',e=>bloqueio='bloqueado pelo site: '+e.violatedDirective);
 try{$('nome').value=localStorage.getItem('nome')||''}catch{}
 function aviso(t){$('aviso').textContent=t}
-const mq=window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000}):null;
+const mq=sala&&window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000,keepalive:20}):null;
 const novoId=()=>Math.random().toString(36).slice(2,12);
-function enviar(obj){
-  return new Promise((certo,errado)=>{
-    if(!mq||!mq.connected)return errado(new Error('sem conexão, espere uns segundos'));
-    mq.publish(CANAL,JSON.stringify(obj),{qos:1},e=>e?errado(e):certo());
-  });
+// identidade deste celular: uma chave guardada só aqui, que assina o que ele manda. Sem conta nem senha
+let eu='',numero=0;
+const texto64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const identidade=(async()=>{
+  const alg={name:'ECDSA',namedCurve:'P-256'},api=crypto.subtle;
+  try{
+    let g=null;try{g=JSON.parse(localStorage.getItem('chave'));numero=+localStorage.getItem('numero')||0}catch{}
+    if(!g){
+      const par=await api.generateKey(alg,true,['sign','verify']);
+      g={priv:await api.exportKey('jwk',par.privateKey),k:texto64(await api.exportKey('raw',par.publicKey))};
+      try{localStorage.setItem('chave',JSON.stringify(g))}catch{}
+    }
+    const priv=await api.importKey('jwk',g.priv,alg,false,['sign']);
+    eu=g.k.slice(-12);return{priv,k:g.k};
+  }catch{return null}
+})();
+async function enviar(obj){
+  const id=await identidade;let texto=JSON.stringify(obj);
+  if(id){
+    numero=Math.max(Date.now(),numero+1);try{localStorage.setItem('numero',numero)}catch{}
+    const c=JSON.stringify({...obj,n:numero,sala});
+    texto=JSON.stringify({c,k:id.k,s:texto64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},id.priv,new TextEncoder().encode(c)))});
+  }
+  if(!mq||!mq.connected)throw new Error('sem conexão, espere uns segundos');
+  await new Promise((certo,errado)=>mq.publish(CANAL,texto,{qos:1},e=>e?errado(e):certo()));
 }
-let aguardando=null,prazoPedido=null;
-async function pedir(musica,artista,vid){
+// sinal de vida, para a TV mostrar quem está na sala
+const oi=()=>{if(!document.hidden)enviar({oi:$('nome').value.trim()}).catch(()=>{})};
+$('nome').addEventListener('change',oi);document.addEventListener('visibilitychange',oi);setInterval(oi,25000);
+// volta da tela apagada ou da rede caída: refaz a conexão na hora, sem esperar o tempo do broker
+let renovando=false,sumiu=0;
+function renovar(){
+  if(!mq||renovando)return;
+  renovando=true;mq.end(true,{},()=>{mq.reconnect();setTimeout(()=>renovando=false,2000)});
+}
+addEventListener('online',renovar);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)sumiu=Date.now();
+  else if(!mq?.connected||Date.now()-sumiu>20000)renovar();
+});
+// ordens para a TV: mexer no pedido ou, para o dono, controlar o que toca
+const ordens={};
+async function mandar(cmd,extra,depois){
+  const i=novoId();
+  ordens[i]={depois,prazo:setTimeout(()=>{delete ordens[i];aviso('A TV não respondeu. Tente de novo.')},8000)};
+  try{await enviar({i,cmd,...extra})}catch(x){clearTimeout(ordens[i]?.prazo);delete ordens[i];aviso('Não foi enviado ('+(bloqueio||x.message)+').')}
+}
+// o pedido fica guardado no celular e é reenviado, com o mesmo número, até a TV responder:
+// queda de rede, tela apagada ou TV recarregando não perdem nem repetem a música
+let aguardando=null,lembrete=null;
+function guardar(p){
+  aguardando=p;clearTimeout(lembrete);$('desistir').hidden=true;
+  try{p?localStorage.setItem('pendente',JSON.stringify(p)):localStorage.removeItem('pendente')}catch{}
+  if(p)lembrete=setTimeout(()=>{
+    $('desistir').hidden=false;
+    aviso(bloqueio?'Não foi enviado ('+bloqueio+').':(mq?.connected?'A TV ainda não respondeu.':'Você está sem conexão.')+' Seu pedido está guardado e vai sozinho quando voltar: '+p.pedido.musica);
+  },8000);
+}
+function insistir(){
+  if(!aguardando)return;
+  if(Date.now()>aguardando.ate){guardar(null);ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.');return}
+  if(mq?.connected)enviar(aguardando.pedido).catch(()=>{});
+}
+setInterval(insistir,5000);
+$('desistir').onclick=()=>{guardar(null);ultimo=0;aviso('Pedido cancelado.')};
+function pedir(musica,artista,vid){
   const nome=$('nome').value.trim();
   if(!nome){aviso('Escreva o seu nome primeiro.');$('nome').focus();return}
+  if(aguardando){aviso('Seu pedido anterior ainda está indo para a TV: '+aguardando.pedido.musica);$('desistir').hidden=false;return}
   if(Date.now()-ultimo<15000){aviso('Calma! Espere alguns segundos para pedir outra.');return}
   ultimo=Date.now();aviso('Enviando...');
   try{localStorage.setItem('nome',nome)}catch{}
-  try{
-    const i=novoId();aguardando={i,musica};clearTimeout(prazoPedido);
-    prazoPedido=setTimeout(()=>{aguardando=null;ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.')},10000);
-    await enviar({i,nome,musica,artista,vid});
-  }catch(x){clearTimeout(prazoPedido);ultimo=0;aviso('Não foi enviado ('+(bloqueio||x.message)+'). Toque de novo.')}
+  const com=$('parceiro').hidden?'':$('parceiro').value.trim();
+  guardar({pedido:{i:novoId(),nome,musica,artista,vid,...(com&&{com})},campo:$('filtro').value,sala,ate:Date.now()+600000});
+  insistir();
 }
+// dupla: o segundo nome vale para o próximo pedido e some depois dele
+function dupla(sim){$('parceiro').hidden=!sim;$('em-dupla').setAttribute('aria-expanded',sim);$('em-dupla').textContent=sim?'✕ Cantar sem dupla':'👥 Cantar em dupla';$('parceiro').value=''}
+$('em-dupla').onclick=()=>{dupla($('parceiro').hidden);if(!$('parceiro').hidden)$('parceiro').focus()};
+// favoritas: ficam só neste celular
+const FAV='⭐ Favoritas',chaveFav=(m,a,vid)=>vid||m+'|'+a;
+let favoritas=[];try{favoritas=JSON.parse(localStorage.getItem('favoritas'))||[]}catch{}
+const guardarFavoritas=()=>{try{localStorage.setItem('favoritas',JSON.stringify(favoritas))}catch{}};
+const ehFavorita=(m,a,vid)=>favoritas.some(f=>chaveFav(f.m,f.a,f.vid)===chaveFav(m,a,vid));
+function estrela(m,a,vid,texto){
+  const b=document.createElement('button');b.type='button';b.className='estrela';
+  const pintar=()=>{const sim=ehFavorita(m,a,vid);b.setAttribute('aria-pressed',sim);b.setAttribute('aria-label',(sim?'Tirar das favoritas: ':'Guardar nas favoritas: ')+m);b.textContent=(sim?'★':'☆')+(texto?sim?' Nas favoritas':' Guardar nas favoritas':'')};
+  b.onclick=()=>{
+    favoritas=ehFavorita(m,a,vid)?favoritas.filter(f=>chaveFav(f.m,f.a,f.vid)!==chaveFav(m,a,vid)):[{m,a,vid:vid||'',em:Date.now()},...favoritas].slice(0,200);
+    guardarFavoritas();pintar();pintarEstilos();if(estilo===FAV)mostrar();
+  };
+  pintar();return b;
+}
+// dados que vieram do YouTube são conferidos de novo a cada 30 dias
+async function conferirFavoritas(){
+  for(const f of favoritas.filter(f=>f.vid&&Date.now()-f.em>30*864e5)){
+    try{const d=await dadosDoVideo(f.vid);f.fora=!!d.erro;if(d.titulo)f.m=d.titulo;f.em=Date.now()}catch{}
+  }
+  guardarFavoritas();if(estilo===FAV)mostrar();
+}
+function pintarEstilos(){
+  if(!favoritas.length&&estilo===FAV)estilo=cat[0]?.[0]||'';
+  $('estilos').replaceChildren(...[...(favoritas.length?[FAV]:[]),...cat.map(c=>c[0])].map(e=>{const b=document.createElement('button');b.textContent=e;b.setAttribute('aria-pressed',e===estilo);b.onclick=()=>{estilo=e;inteira=false;$('filtro').value='';mostrar()};return b}));
+}
+let inteira=false;
+$('mais').onclick=()=>{inteira=true;mostrar()};
 function mostrar(){
-  const texto=$('filtro').value.trim(),q=simples(texto);
+  const colado=linkYT($('filtro').value),texto=colado?'':$('filtro').value.trim().slice(0,80),q=simples(texto);
+  $('estilos').hidden=!!(colado||texto);$('lista').hidden=!!colado;
   [...$('estilos').children].forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===estilo));
-  const itens=q?cat.flatMap(c=>c[1]).filter(x=>simples(x[0]+' '+x[1]).includes(q)):cat.find(c=>c[0]===estilo)[1];
-  $('lista').replaceChildren(...itens.map(([m,a])=>{
+  const achado=q?procurar(texto):null,itens=achado?achado.itens:estilo===FAV?favoritas.map(f=>[f.m,f.fora?'Não toca mais no app':f.a,f.vid,f.fora]):(cat.find(c=>c[0]===estilo)||['',[]])[1];
+  $('dica').hidden=!achado||!cat.length||(itens.length>0&&!achado.parecidas);
+  $('dica').textContent=itens.length?'Não achei igual. Você quis dizer:':'Essa não está na nossa lista. Busque no YouTube:';
+  // lista curta, para a fila ficar perto; o resto vem no Ver mais
+  const curta=!achado&&!inteira&&itens.length>10;
+  $('mais').hidden=!curta||!!colado;$('mais').textContent='Ver mais '+(itens.length-8)+(estilo===FAV?' favoritas':' músicas de '+estilo);
+  $('lista').replaceChildren(...(curta?itens.slice(0,8):itens).map(([m,a,vid,fora])=>{
     const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');
-    const nome=document.createElement('span');nome.textContent=m;s.textContent=a;nome.append(s);b.append(nome);b.onclick=()=>pedir(m,a);li.append(b);return li;
+    const nome=document.createElement('span');nome.textContent=m;s.textContent=a;nome.append(s);b.append(nome);b.disabled=!!fora;b.onclick=()=>pedir(m,a,vid||undefined);li.append(b,estrela(m,fora?'':a,vid));return li;
   }));
+  $('espera').hidden=cat.length>0;$('espera').textContent=tvFora?'As músicas aparecem quando o karaokê abrir na TV.':'Conectando à TV...';
   $('livre').hidden=!texto;$('livre').textContent='Pedir "'+texto+'" assim mesmo';
   $('yt').hidden=!texto;$('yt').textContent='🔎 Buscar "'+texto+'" no YouTube';
 }
-for(const [e] of cat){const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;$('filtro').value='';mostrar()};$('estilos').append(b)}
-$('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar()};
+// busca na base: ignora acento, pontuação e ordem das palavras; se nada bater, aceita erro de digitação
+const palavras=t=>simples(t).replace(/&/g,' e ').replace(/['’´`]/g,'').split(/[^a-z0-9%]+/).filter(Boolean);
+const LIGACAO=new Set('a o e as os de da do das dos em no na com pra para the of and'.split(' '));
+// como a palavra soa em português: ch=x, ç=s=z, k=c, h mudo, letra dobrada vale uma
+const som=w=>w.replace(/[cs]h/g,'x').replace(/ph/g,'f').replace(/qu(?=[ei])/g,'k').replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/z/g,'s').replace(/y/g,'i').replace(/w/g,'v').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+let indice=[];
+function indexar(){
+  indice=cat.flatMap(c=>c[1]).map(item=>{const m=palavras(item[0]),a=palavras(item[1]);return{item,m,a,ms:m.map(som),as:a.map(som),nome:m.join(' '),junto:m.concat(a).join('')}});
+}
+// letras trocadas, faltando, sobrando ou invertidas entre x e y; para de contar quando passa do limite
+function erros(x,y,limite){
+  if(Math.abs(x.length-y.length)>limite)return limite+1;
+  let ant2=[],ant=Array.from({length:y.length+1},(_,i)=>i);
+  for(let i=1;i<=x.length;i++){
+    const l=[i];
+    for(let j=1;j<=y.length;j++){
+      l[j]=Math.min(ant[j]+1,l[j-1]+1,ant[j-1]+(x[i-1]===y[j-1]?0:1));
+      if(i>1&&j>1&&x[i-1]===y[j-2]&&x[i-2]===y[j-1])l[j]=Math.min(l[j],ant2[j-2]+1);
+    }
+    if(Math.min(...l)>limite)return limite+1;
+    ant2=ant;ant=l;
+  }
+  return ant[y.length];
+}
+// quanto a palavra digitada p combina com a palavra w: igual, começo, ou parecida (também com w ainda pela metade)
+function combina(p,w,parecidas){
+  if(p===w)return 3;
+  if(w.startsWith(p)&&(!parecidas||p.length>2))return 2;
+  if(!parecidas||p.length<4)return 0;
+  const limite=p.length>=7?2:1;
+  let e=erros(p,w,limite);
+  for(const n of [p.length-1,p.length,p.length+1])if(e>0&&n<w.length)e=Math.min(e,erros(p,w.slice(0,n),limite));
+  return e<=limite?1.5-e*.5:0;
+}
+function procurar(texto){
+  const todas=palavras(texto),fortes=todas.filter(p=>!LIGACAO.has(p)),ps=fortes.length?fortes:todas,inteiro=todas.join(' '),junto=todas.join('');
+  if(!ps.length)return{itens:[],parecidas:false};
+  for(const parecidas of [false,true]){
+    const notas=[],busca=parecidas?ps.map(som):ps;
+    for(const x of indice){
+      const mus=parecidas?x.ms:x.m,art=parecidas?x.as:x.a;
+      let nota=0,todasBatem=true;
+      for(const p of busca){
+        const m=Math.max(0,...mus.map(w=>combina(p,w,parecidas))),a=Math.max(0,...art.map(w=>combina(p,w,parecidas)));
+        if(!m&&!a){todasBatem=false;break}
+        nota+=Math.max(m*1.2,a);
+      }
+      if(!todasBatem){if(junto.length>=4&&x.junto.includes(junto))nota=1;else continue}
+      if(x.nome===inteiro)nota+=5;else if(x.nome.startsWith(inteiro))nota+=2;
+      notas.push([nota,x.item]);
+    }
+    if(notas.length)return{itens:notas.sort((a,b)=>b[0]-a[0]).slice(0,parecidas?4:12).map(x=>x[1]),parecidas};
+  }
+  return{itens:[],parecidas:false};
+}
+// a lista de músicas vem da TV, que é o único lugar onde o catálogo é escrito
+function catalogoNovo(texto,guardado){
+  try{
+    const l=JSON.parse(texto);if(!Array.isArray(l)||!l.length)return;
+    cat=l.map(([e,itens])=>[String(e),itens.map(([m,a])=>[String(m),String(a)])]);
+    indexar();
+    if(estilo!==FAV&&!cat.some(c=>c[0]===estilo))estilo=cat[0][0];
+    pintarEstilos();
+    mostrar();
+    if(!guardado)try{localStorage.setItem('catalogo',texto)}catch{}
+  }catch{}
+}
+$('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar();verLink()};
+// link colado: aceita youtube.com, youtu.be, shorts, YouTube Music e o texto do botão Compartilhar
+function linkYT(t){
+  const link=t.match(/(?:[\w-]+\.)*(?:youtube(?:-nocookie)?\.com|youtu\.be)\/\S*/i);
+  if(!link)return /https?:\/\//i.test(t)?{}:null;
+  const m=link[0].match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/i);
+  return m?{id:m[1]}:{};
+}
+// música recebida pelo botão Compartilhar do YouTube, com o app instalado no Android
+function receberCompartilhado(){
+  const q=new URLSearchParams(location.search),partes=['url','text','title'].map(k=>q.get(k)||'').filter(Boolean);
+  if(!partes.length)return;
+  // sai do endereço, para recarregar a página não trazer a música de novo
+  history.replaceState(null,'',location.pathname+location.hash);
+  const com=partes.find(t=>linkYT(t)?.id);
+  if(!com){aviso('Não achei um link do YouTube no que foi compartilhado.');return}
+  $('filtro').value=com.slice(0,500);$('filtro').oninput();
+}
+// título e capa vêm do oEmbed oficial do YouTube, que não usa chave e recusa vídeo que não toca em outros sites
+const vistos={};
+async function dadosDoVideo(id){
+  if(vistos[id])return vistos[id];
+  const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),{signal:AbortSignal.timeout(8000)});
+  if(r.status===401||r.status===403)return vistos[id]={erro:'Esse vídeo é privado ou o dono não deixa tocar fora do YouTube. Procure outra versão.'};
+  if(r.status===400||r.status===404)return vistos[id]={erro:'Esse vídeo não existe mais. Confira o link.'};
+  if(!r.ok)throw new Error('resposta '+r.status);
+  const d=await r.json();
+  return vistos[id]={titulo:String(d.title||'').trim().slice(0,80)||'Vídeo do YouTube'};
+}
+let mostrado='';
+async function verLink(){
+  const caixa=$('video'),l=linkYT($('filtro').value),texto=t=>{const p=document.createElement('p');p.textContent=t;return p};
+  if(!l){mostrado='';caixa.hidden=true;caixa.replaceChildren();return}
+  caixa.hidden=false;
+  if(!l.id){mostrado='';caixa.replaceChildren(texto('Esse link não é de um vídeo do YouTube. Abra o vídeo, toque em Compartilhar e copie o link.'));return}
+  if(mostrado===l.id)return;
+  mostrado=l.id;caixa.replaceChildren(texto('Conferindo o vídeo...'));
+  let v;try{v=await dadosDoVideo(l.id)}catch{v={titulo:'Vídeo do YouTube',aviso:'Não consegui conferir este vídeo agora. Você pode pedir assim mesmo.'}}
+  if(mostrado!==l.id)return;
+  if(v.erro){caixa.replaceChildren(texto(v.erro));return}
+  const capa=new Image(),b=document.createElement('button'),nota=document.createElement('small');
+  capa.alt='';capa.src='https://i.ytimg.com/vi/'+l.id+'/hqdefault.jpg';capa.onerror=()=>capa.remove();
+  nota.textContent=v.aviso||(/karao|videok|playback|instrumental/i.test(simples(v.titulo))?'':'O título não fala em karaokê: pode vir com a voz do cantor.');
+  b.textContent='Pedir esta música';b.onclick=()=>pedir(v.titulo,'',l.id);
+  caixa.replaceChildren(capa,texto(v.titulo),...(nota.textContent?[nota]:[]),b,estrela(v.titulo,'',l.id,true));
+}
 // a busca é feita pela TV, que devolve os vídeos
 let esperando='',prazo=null;
 function recado(t){const li=document.createElement('li');li.textContent=t;$('achou').replaceChildren(li)}
 $('yt').onclick=async()=>{
-  const busca=$('filtro').value.trim();if(!busca)return;
+  const busca=$('filtro').value.trim().slice(0,80);if(!busca)return;
   esperando=Math.random().toString(36).slice(2,12);clearTimeout(prazo);recado('Buscando no YouTube...');
   prazo=setTimeout(()=>{esperando='';recado('A TV não respondeu. Confira se o karaokê está aberto lá.')},12000);
   try{await enviar({i:novoId(),busca,para:esperando})}
   catch(x){clearTimeout(prazo);recado('Não foi enviado ('+(bloqueio||x.message)+').')}
 };
-$('filtro').onkeydown=e=>{if(e.key==='Enter')$('yt').click()};
+$('filtro').onkeydown=e=>{if(e.key==='Enter')(linkYT($('filtro').value)?$('video').querySelector('button'):$('yt'))?.click()};
 function resposta(texto){
   try{
-    const r=JSON.parse(texto);
-    if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');aguardando=null;return}
+    const r=JSON.parse(texto),o=ordens[r.ok||r.nao];
+    if(o){clearTimeout(o.prazo);delete ordens[r.ok||r.nao];if(r.nao)aviso(String(r.erro||'A TV recusou.').slice(0,200));else o.depois?.();return}
+    if(r.ok&&aguardando&&r.ok===aguardando.pedido.i){aviso('Na fila: '+aguardando.pedido.musica+' 🎶');
+      // pedido atendido: limpa o campo para o próximo, se a pessoa não começou a digitar outra coisa
+      if($('filtro').value&&$('filtro').value===aguardando.campo){$('filtro').value='';$('filtro').oninput()}
+      dupla(false);guardar(null);return}
+    if(r.nao&&aguardando&&r.nao===aguardando.pedido.i){guardar(null);ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
     if(!esperando||r.para!==esperando)return;
     esperando='';clearTimeout(prazo);
     if(r.erro||!r.itens.length){recado(r.erro||'Nada encontrado.');return}
     $('achou').replaceChildren(...r.itens.map(([id,t])=>{
-      const li=document.createElement('li'),b=document.createElement('button');b.textContent=t;b.onclick=()=>pedir(t,'',id);li.append(b);return li;
+      const li=document.createElement('li'),b=document.createElement('button'),capa=new Image(),nome=document.createElement('span');
+      capa.alt='';capa.loading='lazy';capa.src='https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';capa.onerror=()=>capa.remove();
+      nome.textContent=t;b.append(capa,nome);b.onclick=()=>pedir(t,'',id);li.append(b,estrela(t,'',id));return li;
     }));
   }catch{}
 };
 $('livre').onclick=()=>pedir($('filtro').value.trim(),'');
-mostrar();
+const ESTADOS={contando:'Vai começar',carregando:'Carregando',tocando:'Cantando agora',pausado:'Pausado',nota:'Nota na tela'};
+let quadro={itens:[],sala:[],donos:[]};
 function filaNova(texto){
-  try{
-    const l=JSON.parse(texto);
-    $('fila').replaceChildren(...l.map(([c,t])=>{const li=document.createElement('li');li.textContent=c+': '+t;return li}));
-    $('vazia').hidden=l.length>0;
-  }catch{}
+  try{const l=JSON.parse(texto);if(!Array.isArray(l?.itens))return;quadro=l;pintarFila()}catch{}
 };
-if(mq){
-  mq.on('connect',()=>mq.subscribe([CANAL+'/res',CANAL+'/fila']));
-  mq.on('message',(t,dados)=>(t.endsWith('/res')?resposta:filaNova)(dados.toString()));
-}else aviso('Não carregou. Atualize a página.');
+function botao(rotulo,nome,acao){const b=document.createElement('button');b.textContent=rotulo;b.setAttribute('aria-label',nome);b.onclick=()=>{b.disabled=true;acao();setTimeout(()=>b.disabled=false,1500)};return b}
+$('c-tocar').onclick=()=>mandar('tocar');
+$('c-pular').onclick=()=>mandar('pular');
+$('volume').onchange=()=>mandar('volume',{valor:+$('volume').value});
+$('sou-dono').onclick=()=>{$('form-dono').hidden=!$('form-dono').hidden;if(!$('form-dono').hidden)$('pin').focus()};
+$('form-dono').onsubmit=e=>{
+  e.preventDefault();const pin=$('pin').value.trim();
+  if(!/^\d{4}$/.test(pin)){aviso('O PIN tem 4 números.');return}
+  $('pin').value='';mandar('dono',{pin},()=>{$('form-dono').hidden=true;aviso('Pronto! Você controla a sala por este celular.')});
+};
+if(TESTE_INTERNO)$('pin-ajuda').textContent='Digite o PIN de dono (no teste interno é 1234):';
+identidade.then(()=>pintarFila());
+// a TV avisa quando abre; se ela fechar ou cair, o broker avisa por ela
+const FORA='A TV desta sala está fechada. Abra o karaokê nela ou confira o código da sala.';
+let tvFora=false,soube=false,semTV=null,queda=null;
+// queda curta da TV não some com a fila: só vale se passar de 3 segundos
+function tvMudou(texto){
+  clearTimeout(queda);
+  if(texto==='1'||!soube||tvFora)estadoTV(texto);else queda=setTimeout(()=>estadoTV(texto),3000);
+  if(texto==='1'){oi();insistir()}
+}
+function pintarFila(){
+  const dono=!!eu&&(quadro.donos||[]).includes(eu),itens=quadro.itens,cena=quadro.cena,nomes=quadro.sala||[];
+  $('fila').hidden=tvFora;
+  $('fila').replaceChildren(...itens.map(([n,cantor,titulo,de],i)=>{
+    const li=document.createElement('li'),t=document.createElement('span'),meu=!!eu&&de===eu;
+    t.textContent=cantor+': '+titulo;li.className=meu?'meu':'';li.append(t);
+    if(dono?i>0:meu&&itens.slice(0,i).some(x=>x[3]===eu))li.append(botao('↑','Passar para a frente: '+titulo,()=>mandar('subir',{item:n})));
+    if(meu||dono)li.append(botao('✕','Tirar da fila: '+titulo,()=>mandar('tirar',{item:n})));
+    return li;
+  }));
+  $('vazia').hidden=!tvFora&&itens.length>0;
+  $('vazia').textContent=tvFora?'A fila aparece quando o karaokê abrir na TV.':'Ainda sem músicas na fila.';
+  $('cena').hidden=tvFora||!cena;
+  if(cena){$('cena-estado').textContent=ESTADOS[cena[2]]||'';$('cena-quem').textContent=cena[0];$('cena-titulo').textContent=cena[1]}
+  $('controles').hidden=tvFora||!dono;
+  $('c-tocar').textContent=cena?.[2]==='tocando'?'⏸ Pausar':cena?.[2]==='nota'?'▶ Próximo':cena?.[2]==='contando'?'▶ Começar já':'▶ Tocar';
+  $('c-tocar').disabled=!cena&&!itens.length;$('c-pular').disabled=!cena;
+  if(quadro.volume!=null&&document.activeElement!==$('volume'))$('volume').value=quadro.volume;
+  $('na-sala').textContent=!tvFora&&nomes.length?`Na sala (${nomes.length}): ${nomes.join(', ')}`:'';
+  $('gente').replaceChildren(...[...new Set(nomes)].filter(n=>n!=='Convidado'&&n!==$('nome').value.trim()).map(n=>{const o=document.createElement('option');o.value=n;return o}));
+  $('sou-dono').hidden=tvFora||dono||!eu;if(tvFora||dono)$('form-dono').hidden=true;
+}
+// ranking e músicas já cantadas nesta festa
+function noiteNova(texto){
+  try{
+    const {ranking,cantadas}=JSON.parse(texto);
+    const linha=(txt,nota,marca)=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');s.textContent=(marca?marca+' ':'')+txt;b.textContent=nota??'';li.append(s,b);return li};
+    $('ranking').replaceChildren(...ranking.map(([n,v],i)=>linha(n,v,['🥇','🥈','🥉'][i]||(i+1)+'º')));
+    $('cantadas').replaceChildren(...cantadas.map(([n,t,v])=>linha(t?n+': '+t:n,v)));
+    $('bloco-ranking').hidden=!ranking.length;$('noite').hidden=!cantadas.length;
+  }catch{}
+}
+function estadoTV(texto){
+  soube=true;clearTimeout(semTV);
+  tvFora=texto!=='1';pintarFila();mostrar();
+  if(tvFora&&!aguardando)aviso(FORA);
+  else if(!tvFora&&$('aviso').textContent===FORA)aviso('');
+}
+$('porta').onsubmit=e=>{
+  e.preventDefault();
+  const codigo=limpa($('codigo').value);
+  if(!valida(codigo)){aviso('O código da sala tem 6 letras e números. Confira na TV.');$('codigo').focus();return}
+  irPara(codigo);
+};
+if(!sala){$('porta').hidden=false;$('codigo').focus()}
+else{
+  try{localStorage.setItem('sala',sala)}catch{}
+  if(location.hash.slice(1)!==sala)history.replaceState(null,'',location.pathname+location.search+'#'+sala);
+  const troca=document.createElement('a');troca.href='#';troca.textContent='trocar';troca.onclick=e=>{e.preventDefault();irPara('')};
+  $('qual').append('Sala '+sala.toUpperCase().replace(/^(...)/,'$1 '),...(TESTE_INTERNO?[' (teste interno)']:[' · ',troca]));
+  $('app').hidden=false;mostrar();
+  // o último catálogo fica guardado: a lista aparece na hora, mesmo sem rede
+  try{const g=localStorage.getItem('catalogo');if(g)catalogoNovo(g,true)}catch{}
+  receberCompartilhado();conferirFavoritas();
+  if(mq){
+    // sem notícia da TV logo depois de conectar: a sala nunca foi aberta (código errado ou antigo)
+    mq.on('connect',()=>{
+      mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv',CANAL+'/cat',CANAL+'/noite']);
+      oi();clearTimeout(semTV);if(!soube)semTV=setTimeout(()=>{if(!soube)estadoTV('0')},3000);
+    });
+    let caiu=null;
+    mq.on('connect',()=>{clearTimeout(caiu);caiu=null;$('rede').hidden=true});
+    mq.on('close',()=>{caiu??=setTimeout(()=>$('rede').hidden=false,2500)});
+    try{const g=JSON.parse(localStorage.getItem('pendente'));if(g?.pedido&&g.sala===sala&&g.ate>Date.now()){guardar(g);aviso('Enviando de novo o seu pedido: '+g.pedido.musica)}}catch{}
+    const destino={res:resposta,tv:tvMudou,cat:t=>catalogoNovo(t),noite:noiteNova,fila:filaNova};
+    mq.on('message',(t,dados)=>destino[t.slice(CANAL.length+1)]?.(dados.toString()));
+  }else aviso('Não carregou. Atualize a página.');
+}
+// instalar no celular: o Android oferece sozinho; no iPhone é pelo menu do navegador
+let ofertaInstalar=null;
+const instalado=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ofertaInstalar=e;$('instalar').hidden=instalado});
+addEventListener('appinstalled',()=>{$('instalar').hidden=true;aviso('Instalado! O karaokê está na tela do seu celular.')});
+if(iphone&&!instalado)$('instalar').hidden=false;
+$('instalar').onclick=async()=>{
+  if(!ofertaInstalar){$('como-instalar').hidden=!$('como-instalar').hidden;return}
+  const oferta=ofertaInstalar;ofertaInstalar=null;$('instalar').hidden=true;await oferta.prompt();
+};
+navigator.serviceWorker?.register('/karaokefila-sw.js',{scope:'/karaokefila'}).catch(()=>{});
 </script></body></html>
