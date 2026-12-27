@@ -12,28 +12,45 @@ ul,ol{margin:0;padding:0;list-style-position:inside}ul{list-style:none}ul button
 small{display:block;color:#a6adbd;font-weight:400}li{margin-bottom:.15rem}
 #aviso{position:sticky;top:0;z-index:2;background:#f5c451;color:#111;padding:.7rem;border-radius:10px;font-weight:700;margin-bottom:.8rem}#aviso:empty{display:none}
 ul button{display:flex;align-items:center;justify-content:space-between;gap:.7rem}ul button::after{content:'+ Fila';flex:none;background:#4c63e6;border-radius:8px;padding:.45rem .75rem;font-size:.9rem;font-weight:700}
+#porta label{display:block;margin-bottom:.4rem;font-weight:700}#codigo{font-size:1.4rem;text-align:center;letter-spacing:.2em;text-transform:uppercase}
+#qual{margin-bottom:.7rem}#qual a{color:#9fb0ff}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
+<form id="porta" hidden><label for="codigo">Código da sala (aparece na TV, embaixo do QR code)</label><input id="codigo" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX"><button>Entrar</button></form>
+<div id="app" hidden>
+<small id="qual"></small>
 <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome">
 <input id="filtro" placeholder="Procurar música ou artista" maxlength="80" aria-label="Procurar música">
 <div class="chips" id="estilos"></div>
 <button id="yt" hidden></button>
 <ul id="achou" style="margin-top:.6rem"></ul>
-<ul id="lista"></ul>
+<ul id="lista"></ul><small id="espera">Conectando à TV...</small>
 <button id="livre" hidden></button>
 <h2>Fila na TV</h2><ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
+</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-const CANAL='vmakaraoke-eb4a6e220b04a28b',cat=[["Sertanejo", [["Evidências", "Chitãozinho & Xororó"], ["É o Amor", "Zezé Di Camargo & Luciano"], ["Boate Azul", "Bruno & Marrone"], ["Infiel", "Marília Mendonça"], ["Borboletas", "Victor & Leo"], ["Seu Perfil", "Henrique & Juliano"], ["A Maior Saudade", "Henrique & Juliano"], ["Vem Pra Minha Vida", "Henrique & Juliano"], ["Aí Já Era", "Jorge & Mateus"], ["Amo Noite e Dia", "Jorge & Mateus"], ["Todo Mundo Menos Você", "Marília Mendonça, Maiara & Maraisa"], ["Presepada", "Marília Mendonça, Maiara & Maraisa"], ["Motel Afrodite", "Marília Mendonça, Maiara & Maraisa"], ["Fã Clube", "Marília Mendonça, Maiara & Maraisa"], ["Fio de Cabelo", "Chitãozinho & Xororó"], ["Pense em Mim", "Leandro & Leonardo"], ["Entre Tapas e Beijos", "Leandro & Leonardo"], ["Dormi na Praça", "Bruno & Marrone"], ["Telefone Mudo", "Trio Parada Dura"], ["Romaria", "Renato Teixeira"], ["Chalana", "Almir Sater"], ["Menino da Porteira", "Sérgio Reis"], ["Estou Apaixonado", "João Paulo & Daniel"], ["Meteoro", "Luan Santana"], ["Fui Fiel", "Gusttavo Lima"], ["Balada", "Gusttavo Lima"], ["Ai Se Eu Te Pego", "Michel Teló"], ["Camaro Amarelo", "Munhoz & Mariano"], ["Sosseguei", "Jorge & Mateus"], ["Cuida Bem Dela", "Henrique & Juliano"], ["Medo Bobo", "Maiara & Maraisa"], ["10%", "Maiara & Maraisa"], ["50 Reais", "Naiara Azevedo"], ["Eu Sei de Cor", "Marília Mendonça"]]], ["Pagode", [["Deixa Acontecer", "Grupo Revelação"], ["Cheia de Manias", "Raça Negra"], ["Telegrama", "Exaltasamba"], ["Dói Demais", "Só Pra Contrariar"], ["Lancinho", "Turma do Pagode"], ["Marrom Bombom", "Os Morenos"], ["Que Se Chama Amor", "Só Pra Contrariar"], ["Depois do Prazer", "Só Pra Contrariar"], ["Essa Tal Liberdade", "Só Pra Contrariar"], ["Me Apaixonei pela Pessoa Errada", "Exaltasamba"], ["Recado à Minha Amada", "Katinguelê"], ["Inaraí", "Katinguelê"], ["Tá Escrito", "Grupo Revelação"], ["Deixa a Vida Me Levar", "Zeca Pagodinho"], ["Verdade", "Zeca Pagodinho"], ["Trem das Onze", "Demônios da Garoa"]]], ["Rock e pop", [["Tempo Perdido", "Legião Urbana"], ["Exagerado", "Cazuza"], ["Anna Júlia", "Los Hermanos"], ["Show das Poderosas", "Anitta"], ["Garota Nacional", "Skank"], ["Primeiros Erros", "Capital Inicial"], ["Sapato Velho", "Roupa Nova"], ["Pais e Filhos", "Legião Urbana"], ["Faroeste Caboclo", "Legião Urbana"], ["Pro Dia Nascer Feliz", "Barão Vermelho"], ["Epitáfio", "Titãs"], ["Mulher de Fases", "Raimundos"], ["Malandragem", "Cássia Eller"], ["Ovelha Negra", "Rita Lee"], ["Lanterna dos Afogados", "Os Paralamas do Sucesso"], ["Vou Deixar", "Skank"], ["Envolver", "Anitta"]]], ["Internacional", [["Bohemian Rhapsody", "Queen"], ["I Will Survive", "Gloria Gaynor"], ["Sweet Caroline", "Neil Diamond"], ["Don't Stop Believin'", "Journey"], ["Dancing Queen", "ABBA"], ["We Are the Champions", "Queen"], ["My Way", "Frank Sinatra"], ["Imagine", "John Lennon"], ["Hey Jude", "The Beatles"], ["Let It Be", "The Beatles"], ["Total Eclipse of the Heart", "Bonnie Tyler"], ["Livin' on a Prayer", "Bon Jovi"], ["Wannabe", "Spice Girls"], ["Zombie", "The Cranberries"], ["Shallow", "Lady Gaga e Bradley Cooper"]]], ["Forró e MPB", [["Xote das Meninas", "Luiz Gonzaga"], ["Asa Branca", "Luiz Gonzaga"], ["Anunciação", "Alceu Valença"], ["Xote dos Milagres", "Falamansa"], ["Rindo à Toa", "Falamansa"], ["Você Não Vale Nada", "Calcinha Preta"], ["Chupa que é de Uva", "Aviões do Forró"], ["Como Nossos Pais", "Elis Regina"], ["Andança", "Beth Carvalho"], ["Garota de Ipanema", "Tom Jobim"]]]];
 const $=id=>document.getElementById(id);
+// a sala é o código da TV: vem no QR code (depois do #) ou é digitada
+const limpa=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),valida=x=>/^[a-z0-9]{6}$/.test(x);
+let sala=limpa(location.hash.slice(1));
+if(!valida(sala))try{sala=limpa(localStorage.getItem('sala'))}catch{}
+if(!valida(sala))sala='';
+function irPara(codigo){
+  try{codigo?localStorage.setItem('sala',codigo):localStorage.removeItem('sala')}catch{}
+  history.replaceState(null,'',location.pathname+location.search+(codigo?'#'+codigo:''));location.reload();
+}
+addEventListener('hashchange',()=>location.reload());
+const CANAL='vmakaraoke-eb4a6e220b04a28b-'+sala;
+let cat=[];
 const simples=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let estilo=cat[0][0],ultimo=0,bloqueio='';
+let estilo='',ultimo=0,bloqueio='';
 addEventListener('securitypolicyviolation',e=>bloqueio='bloqueado pelo site: '+e.violatedDirective);
 try{$('nome').value=localStorage.getItem('nome')||''}catch{}
 function aviso(t){$('aviso').textContent=t}
-const mq=window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000}):null;
+const mq=sala&&window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000}):null;
 const novoId=()=>Math.random().toString(36).slice(2,12);
 function enviar(obj){
   return new Promise((certo,errado)=>{
@@ -57,15 +74,25 @@ async function pedir(musica,artista,vid){
 function mostrar(){
   const texto=$('filtro').value.trim(),q=simples(texto);
   [...$('estilos').children].forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===estilo));
-  const itens=q?cat.flatMap(c=>c[1]).filter(x=>simples(x[0]+' '+x[1]).includes(q)):cat.find(c=>c[0]===estilo)[1];
+  const itens=q?cat.flatMap(c=>c[1]).filter(x=>simples(x[0]+' '+x[1]).includes(q)):(cat.find(c=>c[0]===estilo)||['',[]])[1];
   $('lista').replaceChildren(...itens.map(([m,a])=>{
     const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');
     const nome=document.createElement('span');nome.textContent=m;s.textContent=a;nome.append(s);b.append(nome);b.onclick=()=>pedir(m,a);li.append(b);return li;
   }));
+  $('espera').hidden=cat.length>0;$('espera').textContent=tvFora?'As músicas aparecem quando o karaokê abrir na TV.':'Conectando à TV...';
   $('livre').hidden=!texto;$('livre').textContent='Pedir "'+texto+'" assim mesmo';
   $('yt').hidden=!texto;$('yt').textContent='🔎 Buscar "'+texto+'" no YouTube';
 }
-for(const [e] of cat){const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;$('filtro').value='';mostrar()};$('estilos').append(b)}
+// a lista de músicas vem da TV, que é o único lugar onde o catálogo é escrito
+function catalogoNovo(texto){
+  try{
+    const l=JSON.parse(texto);if(!Array.isArray(l)||!l.length)return;
+    cat=l.map(([e,itens])=>[String(e),itens.map(([m,a])=>[String(m),String(a)])]);
+    if(!cat.some(c=>c[0]===estilo))estilo=cat[0][0];
+    $('estilos').replaceChildren(...cat.map(([e])=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;$('filtro').value='';mostrar()};return b}));
+    mostrar();
+  }catch{}
+}
 $('filtro').oninput=()=>{$('achou').replaceChildren();esperando='';mostrar()};
 // a busca é feita pela TV, que devolve os vídeos
 let esperando='',prazo=null;
@@ -92,7 +119,6 @@ function resposta(texto){
   }catch{}
 };
 $('livre').onclick=()=>pedir($('filtro').value.trim(),'');
-mostrar();
 function filaNova(texto){
   try{
     const l=JSON.parse(texto);
@@ -101,20 +127,40 @@ function filaNova(texto){
   }catch{}
 };
 // a TV avisa quando abre; se ela fechar ou cair, o broker avisa por ela
-const FORA='A TV está fechada agora. Abra o karaokê nela para pedir música.';
-let tvFora=false;
+const FORA='A TV desta sala está fechada. Abra o karaokê nela ou confira o código da sala.';
+let tvFora=false,soube=false,semTV=null;
 function pintarFila(){
   $('fila').hidden=tvFora;
   $('vazia').hidden=!tvFora&&$('fila').children.length>0;
   $('vazia').textContent=tvFora?'A fila aparece quando o karaokê abrir na TV.':'Ainda sem músicas na fila.';
 }
 function estadoTV(texto){
-  tvFora=texto!=='1';pintarFila();
+  soube=true;clearTimeout(semTV);
+  tvFora=texto!=='1';pintarFila();mostrar();
   if(tvFora&&!aguardando)aviso(FORA);
   else if(!tvFora&&$('aviso').textContent===FORA)aviso('');
 }
-if(mq){
-  mq.on('connect',()=>mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv']));
-  mq.on('message',(t,dados)=>(t.endsWith('/res')?resposta:t.endsWith('/tv')?estadoTV:filaNova)(dados.toString()));
-}else aviso('Não carregou. Atualize a página.');
+$('porta').onsubmit=e=>{
+  e.preventDefault();
+  const codigo=limpa($('codigo').value);
+  if(!valida(codigo)){aviso('O código da sala tem 6 letras e números. Confira na TV.');$('codigo').focus();return}
+  irPara(codigo);
+};
+if(!sala){$('porta').hidden=false;$('codigo').focus()}
+else{
+  try{localStorage.setItem('sala',sala)}catch{}
+  if(location.hash.slice(1)!==sala)history.replaceState(null,'',location.pathname+location.search+'#'+sala);
+  const troca=document.createElement('a');troca.href='#';troca.textContent='trocar';troca.onclick=e=>{e.preventDefault();irPara('')};
+  $('qual').append('Sala '+sala.toUpperCase().replace(/^(...)/,'$1 ')+' · ',troca);
+  $('app').hidden=false;mostrar();
+  if(mq){
+    // sem notícia da TV logo depois de conectar: a sala nunca foi aberta (código errado ou antigo)
+    mq.on('connect',()=>{
+      mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv',CANAL+'/cat']);
+      clearTimeout(semTV);if(!soube)semTV=setTimeout(()=>{if(!soube)estadoTV('0')},3000);
+    });
+    const destino={res:resposta,tv:estadoTV,cat:catalogoNovo,fila:filaNova};
+    mq.on('message',(t,dados)=>destino[t.slice(CANAL.length+1)]?.(dados.toString()));
+  }else aviso('Não carregou. Atualize a página.');
+}
 </script></body></html>

@@ -119,7 +119,7 @@ body:not(.trancado) #senha{display:none}
   body.palco aside{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}#qr:empty{display:none}#qr img,#qr canvas{display:block;width:7.5rem;height:7.5rem}#pedir{text-align:center}#pedir p{margin:.5rem 0 .2rem;font-weight:700}
+#qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}#qr:empty{display:none}#qr img,#qr canvas{display:block;width:7.5rem;height:7.5rem}#pedir{text-align:center}#pedir p{margin:.5rem 0 .2rem;font-weight:700}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
 #ajustes{position:fixed;inset:0;z-index:15;display:grid;place-content:center;padding:1rem;background:#0f1115f2;text-align:center}#ajustes[hidden]{display:none}#ajustes>div{width:min(440px,90vw)}#ajustes input{margin:.5rem 0}
 </style>
 </head>
@@ -156,7 +156,7 @@ body:not(.trancado) #senha{display:none}
     <button id="sortear" style="width:100%;margin:.2rem 0 .5rem">🎲 Sortear música</button>
     <ul id="catalogo"></ul>
   </div>
-  <div class="card" id="pedir"><h3>Peça pelo celular</h3><div id="qr"></div><p>vmalab.com.br/karaokefila</p><small id="ligacao">Conectando...</small></div>
+  <div class="card" id="pedir"><h3>Peça pelo celular</h3><div id="qr"></div><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small></div>
   <div class="card"><h3>Fila</h3><ol id="fila"></ol></div>
   <div class="card">
     <h3>Outra música</h3>
@@ -179,6 +179,10 @@ body:not(.trancado) #senha{display:none}
   <p id="cfg-estado" role="status"></p>
   <button id="cfg-salvar">Salvar</button> <button id="cfg-apagar" class="sec">Apagar chave</button> <button id="cfg-fechar" class="sec">Fechar</button>
   <p><small>A chave fica salva só neste navegador. Janela anônima não guarda.</small></p>
+  <p id="cfg-sala-txt"></p>
+  <button id="cfg-sala" class="sec">Trocar sala</button>
+  <p id="cfg-recusados" role="status"></p>
+  <button id="cfg-liberar" class="sec">Liberar vídeos recusados</button>
 </div></div>
 <div id="contagem"><h2 id="vez"></h2><div id="numero" aria-live="assertive"></div><button id="pular" class="sec">Pular</button></div>
 <div id="final"><div><h2 id="f-nome"></h2><b id="f-nota"></b><h2 id="f-frase"></h2><p id="f-det"></p><button id="fechar">Próximo</button></div></div>
@@ -209,7 +213,7 @@ function onYouTubeIframeAPIReady(){
       zerar();ultimoErro=e.data;clearTimeout(vigia);vigia=setTimeout(socorro,4000);
       // versão recusada: lembra dela e tenta outra da mesma música
       if([100,101,150].includes(e.data)&&atual){
-        if(atual.id&&!bloqueados.includes(atual.id)){bloqueados.push(atual.id);store.set('bloqueados',bloqueados)}
+        if(atual.id)bloquear(atual.id);
         $('status').textContent='Essa versão não deixa tocar aqui. Procurando outra...';
         carregar(atual);return;
       }
@@ -266,17 +270,27 @@ function direto(id){
 }
 $('s-play').onclick=()=>{$('socorro').hidden=true;try{player.loadVideoById(atual.id)}catch{direto(atual.id)}vigia=setTimeout(socorro,6000)};
 $('s-direto').onclick=()=>direto(atual.id);
-let atual=null,bloqueados=store.get('bloqueados',[]);
+// vídeo recusado fica de fora por 3 dias: uma falha passageira do YouTube não descarta a versão para sempre
+const VALIDADE=3*864e5;
+let atual=null,recusados=store.get('recusados',null);
+if(!recusados||typeof recusados!=='object'||Array.isArray(recusados)){
+  recusados=Object.fromEntries(store.get('bloqueados',[]).map(id=>[id,Date.now()]));store.set('recusados',recusados);
+}
+const bloqueado=id=>Date.now()-(recusados[id]||0)<VALIDADE;
+function bloquear(id){
+  for(const k in recusados)if(!bloqueado(k))delete recusados[k];
+  recusados[id]=Date.now();store.set('recusados',recusados);
+}
 const chave=()=>store.get('ytkey','');
 // próxima versão ainda não recusada; se acabarem, busca no YouTube só vídeos que podem tocar em outros sites
 async function versao(item){
-  const livre=()=>item.outras.find(id=>!bloqueados.includes(id));
+  const livre=()=>item.outras.find(id=>!bloqueado(id));
   if(livre())return livre();
   if(!chave()||!item.consulta||item.buscou)return null;
   item.buscou=true;
   const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoSyndicated=true&maxResults=10&q=${encodeURIComponent(item.consulta+' karaoke')}&key=${encodeURIComponent(chave())}`);
   const d=await r.json();if(d.error)throw new Error(d.error.message);
-  const ids=d.items.map(v=>v.id.videoId).filter(id=>!bloqueados.includes(id));
+  const ids=d.items.map(v=>v.id.videoId).filter(id=>!bloqueado(id));
   const achados=store.get('achados',{});achados[item.consulta]=ids;store.set('achados',achados);
   item.outras.push(...ids);
   return livre();
@@ -401,7 +415,7 @@ $('sortear').onclick=()=>{
 };
 function escolher(ids,titulo,naFila,consulta){
   const lista=[...new Set([...ids.split(' '),...(consulta&&store.get('achados',{})[consulta]||[])].filter(Boolean))];
-  const id=lista.find(x=>!bloqueados.includes(x))||'';
+  const id=lista.find(x=>!bloqueado(x))||'';
   const nome=$('proximo').value.trim()||(naFila?'':$('cantor').value.trim());
   const item={id,outras:lista,consulta,titulo:titulo||'Vídeo '+id,cantor:nome||'Anônimo'};
   $('proximo').value='';
@@ -416,7 +430,22 @@ $('tocar').onclick=()=>doLink(false);
 $('fila-add').onclick=()=>doLink(true);
 $('key').value=store.get('ytkey','');
 const estadoChave=()=>$('cfg-estado').textContent=chave()?'Chave salva neste navegador ✓':'Nenhuma chave salva.';
-$('config').onclick=()=>{$('cfg-chave').value='';estadoChave();$('ajustes').hidden=false;$('cfg-chave').focus()};
+const estadoRecusados=()=>{
+  const n=Object.keys(recusados).filter(bloqueado).length;
+  $('cfg-recusados').textContent=n?`Vídeos que não tocaram nos últimos 3 dias: ${n}. Eles são pulados até vencer o prazo.`:'Nenhum vídeo recusado no momento.';
+  $('cfg-liberar').disabled=!n;
+};
+$('cfg-liberar').onclick=()=>{recusados={};store.set('recusados',recusados);estadoRecusados()};
+$('config').onclick=()=>{$('cfg-chave').value='';estadoChave();estadoRecusados();$('cfg-sala-txt').textContent='Sala dos pedidos pelo celular: '+nomeSala;$('ajustes').hidden=false;$('cfg-chave').focus()};
+// sala nova: quem tinha o código antigo deixa de alcançar esta TV
+let certezaSala=null;
+$('cfg-sala').onclick=()=>{
+  const b=$('cfg-sala');
+  if(!certezaSala){b.textContent='Clique de novo. Os celulares vão ter que ler o QR code outra vez';certezaSala=setTimeout(()=>{certezaSala=null;b.textContent='Trocar sala'},4000);return}
+  clearTimeout(certezaSala);
+  enviar('/fila','',true);enviar('/cat','',true);
+  store.set('sala',novaSala());setTimeout(()=>location.reload(),600);
+};
 $('cfg-salvar').onclick=()=>{
   const v=$('cfg-chave').value.trim();
   if(!v){$('cfg-estado').textContent='Cole a chave no campo antes de salvar.';return}
@@ -446,7 +475,15 @@ $('buscar').onclick=async()=>{
 };
 
 // pedidos do celular (vmalab.com.br/karaokefila)
-const CANAL='vmakaraoke-eb4a6e220b04a28b';
+// cada TV tem uma sala com código próprio, que vai no QR code: sem o código, ninguém chega na fila
+// (sem vogais, para o código nunca formar palavra)
+const LETRAS='bcdfghjkmnpqrstvwxyz23456789';
+const novaSala=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(n=>LETRAS[n%LETRAS.length]).join('');
+let sala=store.get('sala','');
+if(!/^[a-z0-9]{6}$/.test(sala)){sala=novaSala();store.set('sala',sala)}
+const nomeSala=sala.toUpperCase().replace(/^(...)/,'$1 ');
+$('sala').textContent='Sala '+nomeSala;
+const CANAL='vmakaraoke-eb4a6e220b04a28b-'+sala;
 const mq=window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000,keepalive:30,will:{topic:CANAL+'/tv',payload:'0',qos:1,retain:true}}):null;
 const enviar=(fim,texto,reter)=>{if(mq&&mq.connected)mq.publish(CANAL+fim,texto,{qos:1,retain:!!reter});else if(fim==='/fila')ultimaFila=''};
 let envio=null,ultimaFila='[]';
@@ -471,15 +508,15 @@ function receber(m){
   if(fila.length>=50){recusar('A fila da TV está cheia. Tente de novo daqui a pouco.');return}
   const musica=p.musica.trim().slice(0,80),artista=String(p.artista||'').slice(0,60);
   const achada=Object.values(catalogo).flat().find(x=>x[1]===musica&&x[2]===artista);
-  const consulta=achada?musica+' '+artista:musica;
+  const consulta=(musica+' '+artista).trim();
   const vid=/^[\w-]{11}$/.test(p.vid)?p.vid:'';
   const outras=[vid,...(achada?achada[0].split(' '):[]),...(store.get('achados',{})[consulta]||[])].filter(Boolean);
   if(!outras.length&&!chave()){recusar('Essa música depende da busca do YouTube, e a TV está sem a chave. Escolha outra ou avise quem cuida da TV.');return}
-  fila.push({id:outras[0]||'',outras,consulta,titulo:achada?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo'});
+  fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo'});
   desenhar();$('status').textContent='Novo pedido na fila: '+musica;
   enviar('/res',JSON.stringify({ok:m.id}));
 }
-if(window.QRCode)new QRCode($('qr'),{text:'https://vmalab.com.br/karaokefila',width:240,height:240});
+if(window.QRCode)new QRCode($('qr'),{text:'https://vmalab.com.br/karaokefila#'+sala,width:240,height:240});
 function desenhar(){
   store.set('fila',fila);
   clearTimeout(envio);envio=setTimeout(contarFila,3000);
@@ -496,7 +533,10 @@ function desenhar(){
 }
 desenhar();
 if(mq){
-  mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);ultimaFila='';contarFila()});
+  mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
+    enviar('/cat',JSON.stringify(Object.entries(catalogo).map(([estilo,l])=>[estilo,l.map(x=>[x[1],x[2]])])),true);
+    ultimaFila='';contarFila();
+  });
   mq.on('close',()=>$('ligacao').textContent='Sem conexão com os pedidos, tentando de novo...');
   mq.on('message',(t,dados,pacote)=>{
     // aviso de TV fechada vindo de outra aba ou de uma conexão antiga: esta continua aberta
