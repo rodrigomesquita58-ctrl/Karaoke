@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'br.com.vmalab.karaoke'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.vmalab.karaoke'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // a página que o app abre; é a única que ele aceita abrir
+        buildConfigField 'String', 'ENDERECO', '"https://vmalab.com.br/karaoke"'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // para instalar à mão e testar. A loja exige uma chave própria, que não pode ficar no repositório
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true; checkReleaseBuilds true }
+}

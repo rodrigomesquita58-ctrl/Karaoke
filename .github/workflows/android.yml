@@ -1,0 +1,49 @@
+# Monta o app de TV e prova num emulador de Android TV. O APK fica em "Artifacts", na página da execução.
+name: App de TV
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml', 'karaoke.html']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JAVA_HOME_ESCOLHIDO: JAVA_HOME_17_X64
+      IMAGEM: system-images;android-34;android-tv;x86
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Montar
+        working-directory: android
+        run: |
+          export JAVA_HOME="${!JAVA_HOME_ESCOLHIDO}"
+          ./gradlew --no-daemon lintRelease assembleRelease assembleDebug
+          mkdir -p build/app && cp app/build/outputs/apk/release/app-release.apk build/app/karaoke-tv.apk
+          ls -la build/app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-tv
+          path: android/build/app/karaoke-tv.apk
+      - name: Ligar o emulador de Android TV
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          F="$ANDROID_HOME/cmdline-tools/latest/bin"; echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | "$F/sdkmanager" --install emulator platform-tools "$IMAGEM" > /dev/null
+          echo no | "$F/avdmanager" create avd -n tv -k "$IMAGEM" -d tv_1080p
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 "$RUNNER_TEMP/emulador.log"; exit 1; }
+      - name: Provar o app
+        run: node android/teste/app.js android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-do-emulador
+          path: android/build/fotos
