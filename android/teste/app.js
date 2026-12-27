@@ -67,7 +67,8 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
   await pg.evaluate(() => { location.href = 'https://example.com/'; }); await espera(1500); assert((await pg.evaluate(() => location.pathname)) === '/karaoke'); console.log('ok: não navega para fora');
 
   // microfone: a TV pergunta, e só depois do sim ele liga
-  adb('shell', 'pm', 'revoke', APP, 'android.permission.RECORD_AUDIO'); await espera(1000); abrir(); pg = await abrirPagina();
+  adb('shell', 'am', 'force-stop', APP); await espera(1000); abrir(); // do zero: o teste ficaria esperando a navegação barrada
+  pg = await abrirPagina();
   if (await pg.evaluate(() => document.body.classList.contains('trancado'))) { await pg.focus('#pin'); adb('shell', 'input', 'text', '1234'); await tecla('KEYCODE_ENTER'); }
   await pg.focus('#mic'); await tecla('KEYCODE_DPAD_CENTER');
   await ate('o Android pergunta do microfone', () => /permissioncontroller|packageinstaller/.test(textoNaTela())); foto('4-microfone');
