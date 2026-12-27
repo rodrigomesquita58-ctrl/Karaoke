@@ -23,7 +23,14 @@ const naFrente = () => /(topResumedActivity|mResumedActivity|ResumedActivity).*b
 const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xml'); return adb('shell', 'cat', '/sdcard/tela.xml'); };
 
 (async () => {
-  adb('install', '-r', process.argv[2]); adb('reverse', `tcp:${PORTA}`, `tcp:${PORTA}`);
+  // logo depois de ligar, o emulador derruba a conexão e reinicia serviços; começa quando ficar 20 s sem cair
+  const inicio = Date.now(); let firme = Date.now();
+  while (Date.now() - firme < 20000) {
+    try { adb('shell', 'true'); } catch { console.log('a conexão com o emulador caiu aos', Math.round((Date.now() - inicio) / 1000), 's'); firme = Date.now(); }
+    assert(Date.now() - inicio < 180000, 'o emulador não ficou estável'); await espera(500);
+  }
+  try { adb('shell', 'am', 'wait-for-broadcast-idle'); } catch {}
+  adb('logcat', '-b', 'all', '-c'); adb('install', '-r', process.argv[2]); adb('reverse', `tcp:${PORTA}`, `tcp:${PORTA}`);
   const [tv] = await _android.devices(); assert(tv, 'nenhum emulador ligado');
   const abrirPagina = async () => {
     const v = await tv.webView({ pkg: APP }), pg = await v.page();
@@ -78,5 +85,6 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
     await pg.evaluate(() => proxima()); await espera(25000); foto('6-video');
     console.log('informação, vídeo real:', JSON.stringify(await pg.evaluate(() => ({ estado: player?.getPlayerState?.(), tempo: player?.getCurrentTime?.(), cena: cena() }))));
   } catch (e) { console.log('informação, vídeo real: não deu para ver:', e.message); }
+  const quebras = adb('logcat', '-d', '-b', 'crash'); assert(!quebras.includes(APP), 'o app quebrou durante a prova:\n' + quebras.slice(0, 3000)); console.log('ok: o app não quebrou nenhuma vez');
   await tv.close(); await desliga();
 })().then(() => { console.log('tudo certo'); process.exit(0); }, e => { try { foto('falha'); } catch {} console.error('FALHOU:', e.message); process.exit(1); });
