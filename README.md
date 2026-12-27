@@ -13,6 +13,7 @@ As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.htm
 - A TV recusa na hora, com o motivo, o pedido que ela não consegue tocar (música sem vídeo fixo e TV sem a chave, ou fila cheia).
 - Quando o vídeo acaba sem nota para mostrar (microfone desligado ou menos de 20 segundos cantados), a próxima da fila começa sozinha.
 - Vídeo que o YouTube recusa tocar fica de fora por 3 dias e depois volta a ser tentado. Em **Configurações**, "Liberar vídeos recusados" libera todos na hora.
+- A busca do celular olha primeiro a base, aceitando erro de digitação, e só vai ao YouTube quando a pessoa pede.
 - No celular, o campo de procurar também aceita link do YouTube. O título e a permissão para tocar vêm do oEmbed oficial, sem usar a chave.
 - A busca usa a YouTube Data API. A chave é colada em **Configurações** e fica só no navegador. Não coloque a chave no código.
 

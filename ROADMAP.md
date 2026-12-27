@@ -8,7 +8,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [x] 2. **Colar link do YouTube no celular:** youtube.com, youtu.be, shorts e o link do botão Compartilhar; título e capa antes de pedir; aviso na hora se o vídeo não puder tocar no app.
 - [ ] 3. **Base em arquivo próprio (`catalogo.json`):** música, artista, estilo, idioma, vídeos em ordem de preferência e data da verificação. Migrar as 92 músicas e achar vídeo para as 62 que não têm. *Depende da chave do YouTube para achar e conferir vídeos.*
 - [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Depende da chave do YouTube.*
-- [ ] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
+- [x] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
 - [ ] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *A troca de serviço depende de aprovação.*
 - [ ] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
@@ -47,3 +47,9 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Feito:** base em `catalogo.json`, com cópia dentro da página da TV. Ferramenta para montar, conferir e buscar vídeos. 17 vídeos que não tocavam mais saíram da base. SQL do schema `karaoke` e da carga inicial em `banco/`.
 - **Testado:** 31 testes passam. Os 61 vídeos restantes responderam no YouTube, com título da música certa. O SQL rodou duas vezes num PostgreSQL 16 temporário, sem duplicar e sem tocar em outro schema.
 - **Não testado:** busca com a API real, por falta da chave; bloqueio por país dos 61 vídeos, que só a API informa; o SQL no banco da VPS.
+
+### Rodada 4 — busca única no celular
+- **Feito:** a base responde na hora e vem primeiro; o YouTube vem logo abaixo, com a capa de cada vídeo. A busca ignora acento, pontuação e ordem das palavras, e aceita erro de digitação e de som ("xalana", "bohemia rapsody"). O campo se limpa quando o pedido entra.
+- **Testado:** 36 testes passam. Com 2.000 músicas, cada busca leva cerca de 10 ms no computador de teste.
+- **Não testado:** celular antigo de verdade; busca real no YouTube, por falta da chave.
+- **Decisão:** a busca no YouTube só dispara no botão ou no "ir" do teclado, porque cada uma gasta cota.

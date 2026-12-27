@@ -16,6 +16,8 @@ ul button{display:flex;align-items:center;justify-content:space-between;gap:.7re
 #qual{margin-bottom:.7rem}#qual a{color:#9fb0ff}[hidden]{display:none!important}
 #video{background:#191c23;border:1px solid #333a49;border-radius:12px;padding:.7rem}#video img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000}
 #video p{margin:.6rem 0;font-weight:700;overflow-wrap:anywhere}#video p:only-child{margin:0}#video small{margin:-.3rem 0 .6rem}
+input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 .5rem}#yt{margin:.2rem 0 .6rem}#livre{background:#2a2f3b;font-weight:500;margin-top:.2rem}
+#achou img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}#achou button{justify-content:flex-start}#achou button span{flex:1;min-width:0;overflow-wrap:anywhere}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
@@ -23,12 +25,13 @@ ul button{display:flex;align-items:center;justify-content:space-between;gap:.7re
 <div id="app" hidden>
 <small id="qual"></small>
 <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome">
-<input id="filtro" placeholder="Música, artista ou link do YouTube" maxlength="500" autocomplete="off" aria-label="Procurar música ou colar link do YouTube">
+<input id="filtro" type="search" enterkeyhint="search" placeholder="Música, artista ou link do YouTube" maxlength="500" autocomplete="off" aria-label="Procurar música ou colar link do YouTube">
 <div class="chips" id="estilos"></div>
-<button id="yt" hidden></button>
 <div id="video" role="status" hidden></div>
-<ul id="achou" style="margin-top:.6rem"></ul>
+<small id="dica" role="status" hidden></small>
 <ul id="lista"></ul><small id="espera">Conectando à TV...</small>
+<button id="yt" hidden></button>
+<ul id="achou"></ul>
 <button id="livre" hidden></button>
 <h2>Fila na TV</h2><ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
 </div>
@@ -69,16 +72,18 @@ async function pedir(musica,artista,vid){
   ultimo=Date.now();aviso(tvFora?'A TV parece estar fechada. Tentando mesmo assim...':'Enviando...');
   try{localStorage.setItem('nome',nome)}catch{}
   try{
-    const i=novoId();aguardando={i,musica,vid};clearTimeout(prazoPedido);
+    const i=novoId();aguardando={i,musica,campo:$('filtro').value};clearTimeout(prazoPedido);
     prazoPedido=setTimeout(()=>{aguardando=null;ultimo=0;aviso('A TV não respondeu. Confira se o karaokê está aberto lá e peça de novo.')},10000);
     await enviar({i,nome,musica,artista,vid});
   }catch(x){clearTimeout(prazoPedido);ultimo=0;aviso('Não foi enviado ('+(bloqueio||x.message)+'). Toque de novo.')}
 }
 function mostrar(){
   const colado=linkYT($('filtro').value),texto=colado?'':$('filtro').value.trim().slice(0,80),q=simples(texto);
-  $('estilos').hidden=$('lista').hidden=!!colado;
+  $('estilos').hidden=!!(colado||texto);$('lista').hidden=!!colado;
   [...$('estilos').children].forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===estilo));
-  const itens=q?cat.flatMap(c=>c[1]).filter(x=>simples(x[0]+' '+x[1]).includes(q)):(cat.find(c=>c[0]===estilo)||['',[]])[1];
+  const achado=q?procurar(texto):null,itens=achado?achado.itens:(cat.find(c=>c[0]===estilo)||['',[]])[1];
+  $('dica').hidden=!achado||!cat.length||(itens.length>0&&!achado.parecidas);
+  $('dica').textContent=itens.length?'Não achei igual. Você quis dizer:':'Essa não está na nossa lista. Busque no YouTube:';
   $('lista').replaceChildren(...itens.map(([m,a])=>{
     const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');
     const nome=document.createElement('span');nome.textContent=m;s.textContent=a;nome.append(s);b.append(nome);b.onclick=()=>pedir(m,a);li.append(b);return li;
@@ -87,11 +92,67 @@ function mostrar(){
   $('livre').hidden=!texto;$('livre').textContent='Pedir "'+texto+'" assim mesmo';
   $('yt').hidden=!texto;$('yt').textContent='🔎 Buscar "'+texto+'" no YouTube';
 }
+// busca na base: ignora acento, pontuação e ordem das palavras; se nada bater, aceita erro de digitação
+const palavras=t=>simples(t).replace(/&/g,' e ').replace(/['’´`]/g,'').split(/[^a-z0-9%]+/).filter(Boolean);
+const LIGACAO=new Set('a o e as os de da do das dos em no na com pra para the of and'.split(' '));
+// como a palavra soa em português: ch=x, ç=s=z, k=c, h mudo, letra dobrada vale uma
+const som=w=>w.replace(/[cs]h/g,'x').replace(/ph/g,'f').replace(/qu(?=[ei])/g,'k').replace(/c(?=[eiy])/g,'s').replace(/[cq]/g,'k').replace(/z/g,'s').replace(/y/g,'i').replace(/w/g,'v').replace(/h/g,'').replace(/(.)\1+/g,'$1');
+let indice=[];
+function indexar(){
+  indice=cat.flatMap(c=>c[1]).map(item=>{const m=palavras(item[0]),a=palavras(item[1]);return{item,m,a,ms:m.map(som),as:a.map(som),nome:m.join(' '),junto:m.concat(a).join('')}});
+}
+// letras trocadas, faltando, sobrando ou invertidas entre x e y; para de contar quando passa do limite
+function erros(x,y,limite){
+  if(Math.abs(x.length-y.length)>limite)return limite+1;
+  let ant2=[],ant=Array.from({length:y.length+1},(_,i)=>i);
+  for(let i=1;i<=x.length;i++){
+    const l=[i];
+    for(let j=1;j<=y.length;j++){
+      l[j]=Math.min(ant[j]+1,l[j-1]+1,ant[j-1]+(x[i-1]===y[j-1]?0:1));
+      if(i>1&&j>1&&x[i-1]===y[j-2]&&x[i-2]===y[j-1])l[j]=Math.min(l[j],ant2[j-2]+1);
+    }
+    if(Math.min(...l)>limite)return limite+1;
+    ant2=ant;ant=l;
+  }
+  return ant[y.length];
+}
+// quanto a palavra digitada p combina com a palavra w: igual, começo, ou parecida (também com w ainda pela metade)
+function combina(p,w,parecidas){
+  if(p===w)return 3;
+  if(w.startsWith(p)&&(!parecidas||p.length>2))return 2;
+  if(!parecidas||p.length<4)return 0;
+  const limite=p.length>=7?2:1;
+  let e=erros(p,w,limite);
+  for(const n of [p.length-1,p.length,p.length+1])if(e>0&&n<w.length)e=Math.min(e,erros(p,w.slice(0,n),limite));
+  return e<=limite?1.5-e*.5:0;
+}
+function procurar(texto){
+  const todas=palavras(texto),fortes=todas.filter(p=>!LIGACAO.has(p)),ps=fortes.length?fortes:todas,inteiro=todas.join(' '),junto=todas.join('');
+  if(!ps.length)return{itens:[],parecidas:false};
+  for(const parecidas of [false,true]){
+    const notas=[],busca=parecidas?ps.map(som):ps;
+    for(const x of indice){
+      const mus=parecidas?x.ms:x.m,art=parecidas?x.as:x.a;
+      let nota=0,todasBatem=true;
+      for(const p of busca){
+        const m=Math.max(0,...mus.map(w=>combina(p,w,parecidas))),a=Math.max(0,...art.map(w=>combina(p,w,parecidas)));
+        if(!m&&!a){todasBatem=false;break}
+        nota+=Math.max(m*1.2,a);
+      }
+      if(!todasBatem){if(junto.length>=4&&x.junto.includes(junto))nota=1;else continue}
+      if(x.nome===inteiro)nota+=5;else if(x.nome.startsWith(inteiro))nota+=2;
+      notas.push([nota,x.item]);
+    }
+    if(notas.length)return{itens:notas.sort((a,b)=>b[0]-a[0]).slice(0,parecidas?4:12).map(x=>x[1]),parecidas};
+  }
+  return{itens:[],parecidas:false};
+}
 // a lista de músicas vem da TV, que é o único lugar onde o catálogo é escrito
 function catalogoNovo(texto){
   try{
     const l=JSON.parse(texto);if(!Array.isArray(l)||!l.length)return;
     cat=l.map(([e,itens])=>[String(e),itens.map(([m,a])=>[String(m),String(a)])]);
+    indexar();
     if(!cat.some(c=>c[0]===estilo))estilo=cat[0][0];
     $('estilos').replaceChildren(...cat.map(([e])=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;$('filtro').value='';mostrar()};return b}));
     mostrar();
@@ -148,15 +209,17 @@ function resposta(texto){
   try{
     const r=JSON.parse(texto);
     if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');
-      // link atendido: limpa o campo para o próximo pedido
-      if(aguardando.vid&&linkYT($('filtro').value)?.id===aguardando.vid){$('filtro').value='';$('filtro').oninput()}
+      // pedido atendido: limpa o campo para o próximo, se a pessoa não começou a digitar outra coisa
+      if($('filtro').value&&$('filtro').value===aguardando.campo){$('filtro').value='';$('filtro').oninput()}
       aguardando=null;return}
     if(r.nao&&aguardando&&r.nao===aguardando.i){clearTimeout(prazoPedido);aguardando=null;ultimo=0;aviso(String(r.erro||'A TV recusou o pedido.').slice(0,200));return}
     if(!esperando||r.para!==esperando)return;
     esperando='';clearTimeout(prazo);
     if(r.erro||!r.itens.length){recado(r.erro||'Nada encontrado.');return}
     $('achou').replaceChildren(...r.itens.map(([id,t])=>{
-      const li=document.createElement('li'),b=document.createElement('button');b.textContent=t;b.onclick=()=>pedir(t,'',id);li.append(b);return li;
+      const li=document.createElement('li'),b=document.createElement('button'),capa=new Image(),nome=document.createElement('span');
+      capa.alt='';capa.loading='lazy';capa.src='https://i.ytimg.com/vi/'+encodeURIComponent(id)+'/mqdefault.jpg';capa.onerror=()=>capa.remove();
+      nome.textContent=t;b.append(capa,nome);b.onclick=()=>pedir(t,'',id);li.append(b);return li;
     }));
   }catch{}
 };
