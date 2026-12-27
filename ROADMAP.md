@@ -27,7 +27,8 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 
 ## Descobertas a tratar
 
-- **Item 3:** em 27/12/2026, 17 dos 78 vídeos fixos do catálogo não tocavam mais no app (8 não existem, 9 são privados ou proibidos fora do YouTube), conferidos pelo oEmbed. Músicas que ficaram sem nenhum vídeo: Aí Já Era, Amo Noite e Dia, Sweet Caroline, Don't Stop Believin', Dancing Queen. Causa provável de parte da falha relatada em 24/12.
+- **Item 3, falta:** achar vídeo para as 67 músicas que não têm (62 que nunca tiveram e 5 que perderam o único). A ferramenta está pronta (`npm run base -- buscar`) e espera a chave do YouTube.
+- **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no banco da VPS, em vez do Supabase. O SQL está em `banco/`. Falta rodar na VPS e definir como o app lê o banco: a página não pode falar direto com o PostgreSQL, precisa de uma API na VPS.
 - **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
 
 ## Diário
@@ -41,3 +42,8 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Feito:** o campo de procurar aceita link do YouTube (youtube.com, youtu.be, shorts, YouTube Music e o texto do Compartilhar). Mostra capa e título antes de pedir, avisa na hora se o vídeo não existe, é privado ou não toca fora do YouTube, e alerta quando o título não fala em karaokê. Usa o oEmbed oficial, sem chave e sem cota.
 - **Testado:** 25 testes passam. Contra o YouTube real, um vídeo válido trouxe o título e um inexistente foi recusado.
 - **Não testado:** colar em iPhone e Android de verdade. O oEmbed não informa bloqueio por país; nesse caso a TV só descobre ao tocar e procura outra versão.
+
+### Rodada 3 — base de músicas
+- **Feito:** base em `catalogo.json`, com cópia dentro da página da TV. Ferramenta para montar, conferir e buscar vídeos. 17 vídeos que não tocavam mais saíram da base. SQL do schema `karaoke` e da carga inicial em `banco/`.
+- **Testado:** 31 testes passam. Os 61 vídeos restantes responderam no YouTube, com título da música certa. O SQL rodou duas vezes num PostgreSQL 16 temporário, sem duplicar e sem tocar em outro schema.
+- **Não testado:** busca com a API real, por falta da chave; bloqueio por país dos 61 vídeos, que só a API informa; o SQL no banco da VPS.

@@ -2,6 +2,7 @@
 //   npm run base -- montar    copia a base para dentro de karaoke.html
 //   npm run base -- conferir  tira os vídeos que não existem mais ou não tocam fora do YouTube (sem chave)
 //   npm run base -- buscar    procura vídeo para as músicas que não têm (usa a YouTube Data API)
+//   npm run base -- sql       escreve banco/002_musicas.sql, a carga da base para o schema karaoke
 // A chave vem da variável YOUTUBE_API_KEY e vai só no cabeçalho, nunca na URL nem no log.
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..'), JSON_ = path.join(RAIZ, 'catalogo.json'), TV = path.join(RAIZ, 'karaoke.html');
@@ -97,8 +98,30 @@ async function buscar(limite = 90) {
   console.log(`${musicas.filter(m => m.videos.length).length} de ${musicas.length} músicas com vídeo`);
 }
 
-module.exports = { ler, embutida, combina, serve, segundos, simples, MARCA };
+const texto = t => "'" + t.replace(/'/g, "''") + "'";
+// carga que pode ser repetida: atualiza o que já existe e não apaga nada
+function sql(musicas) {
+  const v = musicas.flatMap(m => m.videos.map((id, i) => `(${[id, m.musica, m.artista].map(texto).join(', ')}, ${i + 1}, date ${texto(m.verificado)})`));
+  return `-- Gerado de catalogo.json por: npm run base -- sql. Rode depois de 001_schema.sql.
+set client_encoding = 'UTF8';
+begin;
+insert into karaoke.musicas (musica, artista, estilo, idioma) values
+${musicas.map(m => `(${[m.musica, m.artista, m.estilo, m.idioma].map(texto).join(', ')})`).join(',\n')}
+on conflict (lower(musica), lower(artista)) do update set estilo = excluded.estilo, idioma = excluded.idioma;
+insert into karaoke.videos (youtube_id, musica_id, ordem, verificado_em)
+select n.youtube_id, m.id, n.ordem, n.verificado_em
+from (values
+${v.join(',\n')}
+) as n (youtube_id, musica, artista, ordem, verificado_em)
+join karaoke.musicas m on lower(m.musica) = lower(n.musica) and lower(m.artista) = lower(n.artista)
+on conflict (youtube_id) do update set musica_id = excluded.musica_id, ordem = excluded.ordem, ativo = true, verificado_em = excluded.verificado_em;
+commit;
+`;
+}
+const escreverSql = () => fs.writeFileSync(path.join(RAIZ, 'banco/002_musicas.sql'), sql(ler()));
+
+module.exports = { sql,  ler, embutida, combina, serve, segundos, simples, MARCA };
 if (require.main === module) {
-  const f = { montar, conferir, buscar }[process.argv[2]];
-  if (!f) { console.log('use: npm run base -- montar | conferir | buscar'); process.exitCode = 1; } else Promise.resolve(f()).catch(e => { console.error(e.message); process.exitCode = 1; });
+  const f = { montar, conferir, buscar, sql: escreverSql }[process.argv[2]];
+  if (!f) { console.log('use: npm run base -- montar | conferir | buscar | sql'); process.exitCode = 1; } else Promise.resolve(f()).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

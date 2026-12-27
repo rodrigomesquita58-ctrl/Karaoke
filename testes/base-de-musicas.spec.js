@@ -43,3 +43,8 @@ test('só aceita vídeo público, liberado fora do YouTube e no Brasil', () => {
   expect(v({}, { regionRestriction: { blocked: ['BR'] } })).toBe(false); expect(v({}, { regionRestriction: { allowed: ['US'] } })).toBe(false);
   expect(v({}, { duration: 'PT45S' })).toBe(false); expect(v({}, { duration: 'PT1H2M' })).toBe(false);
 });
+
+test('a carga do banco é a da base atual (se falhar: npm run base -- sql)', () => {
+  expect(fs.readFileSync(path.join(__dirname, '../banco/002_musicas.sql'), 'utf8')).toBe(b.sql(musicas));
+  expect(b.sql([{ musica: "Livin' on", artista: 'B', estilo: 'E', idioma: 'en', videos: ['abcdefghijk'], verificado: '2026-01-01' }])).toContain("'Livin'' on'");
+});

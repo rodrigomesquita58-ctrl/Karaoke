@@ -43,6 +43,13 @@ Para procurar vídeo para as músicas que não têm, com a chave na variável `Y
 npm run base -- buscar
 ```
 
+## Banco de dados
+`banco/001_schema.sql` cria o schema `karaoke` num PostgreSQL 13 ou mais novo, e `banco/002_musicas.sql` carrega as músicas. Os dois podem rodar mais de uma vez, não apagam nada e não mexem em outros schemas. O app ainda não lê o banco. Depois de mudar `catalogo.json`, refaça a carga:
+
+```bash
+npm run base -- sql
+```
+
 ## Testes
 Precisa do Node 22. Na primeira vez:
 
