@@ -39,6 +39,11 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
     const v = await tv.webView({ pkg: APP }), pg = await v.page();
     await pg.waitForFunction(() => typeof voltar === 'function' && document.readyState === 'complete'); return pg;
   };
+  // fecha de vez e abre de novo; espera a página antiga sumir para não se ligar a ela
+  const reabrir = async () => {
+    adb('shell', 'am', 'force-stop', APP);
+    await ate('o app fechou por inteiro', () => !tv.webViews().some(v => v.pkg() === APP)); abrir(); return abrirPagina();
+  };
   const focado = pg => pg.evaluate(() => document.activeElement.id);
 
   // sem internet: avisa, e entra sozinho quando ela volta
@@ -67,8 +72,7 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
   await pg.evaluate(() => { location.href = 'https://example.com/'; }); await espera(1500); assert((await pg.evaluate(() => location.pathname)) === '/karaoke'); console.log('ok: não navega para fora');
 
   // microfone: a TV pergunta, e só depois do sim ele liga
-  adb('shell', 'am', 'force-stop', APP); await espera(1000); abrir(); // do zero: o teste ficaria esperando a navegação barrada
-  pg = await abrirPagina();
+  pg = await reabrir(); // do zero: o teste ficaria esperando a navegação barrada
   if (await pg.evaluate(() => document.body.classList.contains('trancado'))) { await pg.focus('#pin'); adb('shell', 'input', 'text', '1234'); await tecla('KEYCODE_ENTER'); }
   await pg.focus('#mic'); await tecla('KEYCODE_DPAD_CENTER');
   await ate('o Android pergunta do microfone', () => /permissioncontroller|packageinstaller/.test(textoNaTela())); foto('4-microfone');
@@ -81,7 +85,7 @@ const textoNaTela = () => { adb('shell', 'uiautomator', 'dump', '/sdcard/tela.xm
   await pg.evaluate(() => { const [ids, musica] = Object.values(catalogo)[0][0], outras = ids.split(' '); fila.push({ id: outras[0], outras, titulo: musica, cantor: 'Ana', n: 1 }); desenhar(); });
   await tecla('KEYCODE_BACK'); if (naFrente()) { adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); await espera(300); adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'); }
   await ate('dois Voltar saem do app', () => !naFrente(), 8000); foto('5-saiu');
-  adb('shell', 'am', 'force-stop', APP); abrir(); pg = await abrirPagina(); assert.strictEqual(await pg.evaluate(() => fila.length), 1); console.log('ok: a fila continua depois de abrir de novo');
+  pg = await reabrir(); assert.strictEqual(await pg.evaluate(() => fila.length), 1); console.log('ok: a fila continua depois de abrir de novo');
 
   // só informação, porque o YouTube pode recusar um servidor: um vídeo da base tocando de verdade
   try {

@@ -62,7 +62,7 @@ jobs:
           adb devices; pgrep -af qemu | cut -c1-120 || echo 'o emulador não está mais rodando'
           free -m | head -2; sudo dmesg | tail -5; tail -60 "$RUNNER_TEMP/emulador.log"
           echo '--- quebras'; timeout 20 adb logcat -d -b crash | tail -50 || true
-          echo '--- vida do app'; timeout 20 adb logcat -d -b events -b system -b main | grep -E 'vmalab|Force stopping|WebViewUpdate|am_kill|am_proc_died|adbd' | grep -v 'katniss\|chromium' | tail -50 || true
+          echo '--- vida do app'; timeout 20 adb logcat -d -b events -b system -b main | grep -E 'vmalab|Force stopping|WebViewUpdate|am_kill|am_proc_died|adbd' | grep -v 'katniss\|chromium\|AppsFilter\|auditd' | tail -50 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
