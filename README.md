@@ -63,6 +63,17 @@ Para procurar vídeo para as músicas que não têm, com a chave na variável `Y
 npm run base -- buscar
 ```
 
+### Robô diário
+`.github/workflows/base.yml` roda todo dia às 4h43 de Brasília, depois que estiver no branch principal. Ele confere os vídeos, acrescenta músicas dos canais de karaokê que já aparecem na base e, se os testes passarem, grava o resultado direto no branch principal. Não publica no site: para a TV ganhar as músicas novas, publique `karaoke.html` de novo.
+
+Ele precisa do segredo `YOUTUBE_API_KEY` no GitHub (Settings → Secrets and variables → Actions). Sem o segredo, só tira os vídeos que morreram. Para rodar à mão:
+
+```bash
+npm run base -- robo
+```
+
+Só entram músicas dos artistas de `ferramentas/artistas.json`, que também define o estilo. Para o robô aceitar um artista novo, acrescente o nome lá.
+
 ## Banco de dados
 `banco/001_schema.sql` cria o schema `karaoke` (Supabase ou PostgreSQL 13 ou mais novo), e `banco/002_musicas.sql` carrega as músicas. Os dois podem rodar mais de uma vez, não apagam nada e não mexem em outros schemas. No Supabase, o app só lê e só a chave `service_role` grava. O app ainda não lê o banco. Depois de mudar `catalogo.json`, refaça a carga:
 

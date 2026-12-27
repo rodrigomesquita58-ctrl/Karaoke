@@ -7,7 +7,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [x] 1. **Testes no repositório:** fluxo celular → TV com broker e player falsos, com um comando e no GitHub Actions.
 - [x] 2. **Colar link do YouTube no celular:** youtube.com, youtu.be, shorts e o link do botão Compartilhar; título e capa antes de pedir; aviso na hora se o vídeo não puder tocar no app.
 - [ ] 3. **Base em arquivo próprio (`catalogo.json`):** música, artista, estilo, idioma, vídeos em ordem de preferência e data da verificação. Migrar as 92 músicas e achar vídeo para as 62 que não têm. *Depende da chave do YouTube para achar e conferir vídeos.*
-- [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Depende da chave do YouTube.*
+- [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Robô pronto e testado na rodada 10 com um YouTube simulado. Falta rodar de verdade: precisa da chave e do pull request no branch principal.*
 - [x] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
 - [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
@@ -97,3 +97,16 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Noite:** ranking com a melhor nota de cada um (na TV parada, na tela da nota e no celular) e a lista de quem já cantou. A noite acaba depois de 6 horas sem ninguém cantar, e nada fica guardado além de 30 dias.
 - **Testado:** 75 testes passam, com os cantores simulados passando pelo motor de verdade e a detecção de nota com menos de 5 cents de erro em som sintético.
 - **Não testado:** voz e microfone de verdade, com música saindo na mesma sala. O app não conhece a melodia: ele mede firmeza e afinação, não se a nota é a da música.
+
+### Rodada 10 — robô da base
+- **`npm run base -- robo`**, agendado todo dia às 4h43 de Brasília em `.github/workflows/base.yml`:
+  1. confere todos os vídeos guardados em lotes de 50 e tira os que morreram, não tocam fora do YouTube, estão bloqueados no Brasil ou têm restrição de idade;
+  2. descobre canais de karaokê pelos vídeos que já estão na base (dois ou mais do mesmo canal) e lê a lista de envios deles, continuando de onde parou;
+  3. aceita só título em que dá para separar música e artista conhecido (`ferramentas/artistas.json`, que também dá o estilo). Na dúvida, fica de fora;
+  4. preenche primeiro as músicas sem vídeo, junta versões repetidas como reserva e busca no máximo 10 por dia o que faltar.
+- **Cota:** até 3.000 das 10.000 unidades por dia, para sobrar para as buscas das TVs. Se acabar no meio, nada se perde e continua no dia seguinte.
+- **Segurança da base:** se mais de 30% dos vídeos vierem como mortos de uma vez, nada é alterado. O robô só grava se todos os testes passarem.
+- **Estilos separados:** "Rock e pop" e "Forró e MPB" viraram Rock, Pop, Forró e MPB. Gospel e Infantil aparecem quando tiverem música.
+- **Testado:** 83 testes passam. A suíte inteira também passou com uma base de 2.000 músicas de mentira (busca em 15 ms, página da TV com 200 KB).
+- **Não testado:** API real, por falta da chave; quantas músicas os canais de verdade rendem; o agendamento, que só vale no branch principal.
+- **Limite conhecido:** vídeo que morre sai do `catalogo.json`, mas a carga do banco não o desativa lá. Resolver quando o app ler o banco.
