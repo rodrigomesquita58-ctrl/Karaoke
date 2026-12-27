@@ -52,6 +52,12 @@ jobs:
           tail -40 "$RUNNER_TEMP/emulador.log"; exit 1
       - name: Provar o app
         run: node android/teste/app.js android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Registro do emulador
+        if: failure()
+        run: |
+          adb devices; pgrep -af qemu | cut -c1-120 || echo 'o emulador não está mais rodando'
+          free -m | head -2; sudo dmesg | tail -5; tail -60 "$RUNNER_TEMP/emulador.log"
+          timeout 20 adb logcat -d -b crash -b main -t 400 | grep -iE 'chromium|webview|karaoke|FATAL|lowmemory' | tail -40 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

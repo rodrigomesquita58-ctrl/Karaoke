@@ -3,7 +3,7 @@ const NOMES = ['Ana', 'Bia', 'Carlos Eduardo', 'Davi', 'Eva'];
 const encher = tv => tv.evaluate(l => { fila = l.map(cantor => ({ id: 'aaaaaaaaaaa', outras: ['aaaaaaaaaaa'], titulo: 'Todo Mundo Menos Você (Marília Mendonça, Maiara & Maraisa)', cantor })); desenhar(); }, NOMES);
 const abrir = async (festa, largura, altura) => festa.tv({ palco: true, guardado: { sala: 'wwwwww' }, ctx: await festa.contexto({ viewport: { width: largura, height: altura } }) });
 
-for (const [largura, altura] of [[1920, 1080], [1366, 768], [1280, 720]]) test(`palco em ${largura}x${altura}: letra grande, três próximos à vista e nada sobre o vídeo`, async ({ festa }) => {
+for (const [largura, altura] of [[1920, 1080], [1366, 768], [1280, 720], [960, 540]]) test(`palco em ${largura}x${altura}: letra grande, três próximos à vista e nada sobre o vídeo`, async ({ festa }) => {
   const tv = await abrir(festa, largura, altura); await encher(tv);
   const medir = () => tv.evaluate(() => {
     const pequenos = [], anda = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
