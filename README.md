@@ -5,9 +5,13 @@
 
 As duas páginas mudam juntas: publique sempre `karaoke.html` e `karaokefila.html` da mesma versão.
 
+## Modo de teste interno
+Hoje está **ligado**: a sala é sempre 123456, sem precisar digitar código, e o PIN de dono é sempre 1234. Qualquer pessoa com o endereço entra e controla a sala. Antes de abrir ao público, troque `TESTE_INTERNO` para `false` em `karaoke.html` e `karaokefila.html`; aí a sala e o PIN voltam a ser sorteados.
+
 ## Como funciona
 - As duas páginas se falam pelo broker MQTT público `broker.emqx.io`.
 - Cada TV tem uma **sala** com um código de 6 letras e números, sorteado na primeira vez e guardado no navegador dela. O QR code já leva o código; quem digita o endereço à mão informa o código que aparece na TV, embaixo do QR code. Em **Configurações**, "Trocar sala" sorteia outro código, e quem tinha o antigo deixa de alcançar a TV.
+- O dono da sala pausa, pula, muda o volume e mexe na fila pelo celular, depois de digitar um PIN. Os outros só mexem nos próprios pedidos. Cada celular assina o que manda, com uma chave guardada nele, e a TV confere.
 - O catálogo de músicas fica em `catalogo.json`, e uma cópia vai dentro de `karaoke.html`. A TV envia a lista para o celular.
 - A TV avisa no tópico `/tv` quando está aberta. Se ela fechar ou cair, o broker avisa por ela, e o celular mostra que a TV está fechada em vez da fila antiga.
 - A TV recusa na hora, com o motivo, o pedido que ela não consegue tocar (música sem vídeo fixo e TV sem a chave, ou fila cheia).

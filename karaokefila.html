@@ -18,30 +18,44 @@ ul button{display:flex;align-items:center;justify-content:space-between;gap:.7re
 #video p{margin:.6rem 0;font-weight:700;overflow-wrap:anywhere}#video p:only-child{margin:0}#video small{margin:-.3rem 0 .6rem}
 input[type=search]{-webkit-appearance:none;appearance:none}#dica{margin:.2rem 0 .5rem}#yt{margin:.2rem 0 .6rem}#livre{background:#2a2f3b;font-weight:500;margin-top:.2rem}
 #achou img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;flex:none;background:#000}#achou button{justify-content:flex-start}#achou button span{flex:1;min-width:0;overflow-wrap:anywhere}
+#cena{background:#191c23;border:1px solid #4c63e6;border-radius:12px;padding:.7rem;margin-bottom:.6rem}#cena b,#cena span{display:block;overflow-wrap:anywhere}
+#controles{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}#c-vol{grid-column:1/-1;display:flex;align-items:center;gap:.7rem;color:#a6adbd}#volume{flex:1;margin:0;padding:0;border:0;accent-color:#4c63e6}
+#fila{list-style:none;counter-reset:n}#fila li{display:flex;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid #2a2f3b;counter-increment:n}#fila li::before{content:counter(n);color:#a6adbd;font-weight:700;min-width:1.2rem}
+#fila li>span{flex:1;min-width:0;overflow-wrap:anywhere}#fila li.meu>span{font-weight:700}#fila button{flex:none;width:2.75rem;height:2.75rem;padding:0;background:#2a2f3b}
+#na-sala{margin-top:.8rem;overflow-wrap:anywhere}.discreto{background:none;min-height:2.75rem;color:#9fb0ff;font-weight:500;text-decoration:underline;margin-top:1rem}#form-dono{margin-top:1rem}#form-dono label{display:block;margin-bottom:.5rem}#pin{font-size:1.4rem;text-align:center;letter-spacing:.4em}
 </style></head><body><main>
 <h1>🎤 Pede a sua música</h1>
 <div id="aviso" role="status"></div>
 <form id="porta" hidden><label for="codigo">Código da sala (aparece na TV, embaixo do QR code)</label><input id="codigo" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7M 2QX"><button>Entrar</button></form>
 <div id="app" hidden>
 <small id="qual"></small>
+<div id="cena" hidden><small id="cena-estado"></small><b id="cena-quem"></b><span id="cena-titulo"></span></div>
+<div id="controles" hidden><button id="c-tocar"></button><button id="c-pular">⏭ Pular</button><label id="c-vol">Volume<input id="volume" type="range" min="0" max="100" step="5"></label></div>
 <input id="nome" placeholder="Seu nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome">
 <input id="filtro" type="search" enterkeyhint="search" placeholder="Música, artista ou link do YouTube" maxlength="500" autocomplete="off" aria-label="Procurar música ou colar link do YouTube">
 <div class="chips" id="estilos"></div>
 <div id="video" role="status" hidden></div>
 <small id="dica" role="status" hidden></small>
-<ul id="lista"></ul><small id="espera">Conectando à TV...</small>
+<ul id="lista"></ul><button id="mais" class="discreto" hidden></button><small id="espera">Conectando à TV...</small>
 <button id="yt" hidden></button>
 <ul id="achou"></ul>
 <button id="livre" hidden></button>
-<h2>Fila na TV</h2><ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
+<h2>Fila na TV</h2>
+<ol id="fila"></ol><small id="vazia">Ainda sem músicas na fila.</small>
+<small id="na-sala"></small>
+<button id="sou-dono" class="discreto">Sou o dono da sala</button>
+<form id="form-dono" hidden><label for="pin" id="pin-ajuda">Na TV, abra Configurações, toque em Cadastrar dono e digite o PIN:</label><input id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"><button>Confirmar</button></form>
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
+// TESTE INTERNO: enquanto for true, a sala é sempre a mesma e o PIN de dono é sempre 1234.
+// Antes de abrir para o público, troque para false nas duas páginas (karaoke.html e karaokefila.html).
+const TESTE_INTERNO=true;
 const $=id=>document.getElementById(id);
 // a sala é o código da TV: vem no QR code (depois do #) ou é digitada
 const limpa=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,''),valida=x=>/^[a-z0-9]{6}$/.test(x);
-let sala=limpa(location.hash.slice(1));
+let sala=TESTE_INTERNO?'123456':limpa(location.hash.slice(1));
 if(!valida(sala))try{sala=limpa(localStorage.getItem('sala'))}catch{}
 if(!valida(sala))sala='';
 function irPara(codigo){
@@ -58,11 +72,41 @@ try{$('nome').value=localStorage.getItem('nome')||''}catch{}
 function aviso(t){$('aviso').textContent=t}
 const mq=sala&&window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000}):null;
 const novoId=()=>Math.random().toString(36).slice(2,12);
-function enviar(obj){
-  return new Promise((certo,errado)=>{
-    if(!mq||!mq.connected)return errado(new Error('sem conexão, espere uns segundos'));
-    mq.publish(CANAL,JSON.stringify(obj),{qos:1},e=>e?errado(e):certo());
-  });
+// identidade deste celular: uma chave guardada só aqui, que assina o que ele manda. Sem conta nem senha
+let eu='',numero=0;
+const texto64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const identidade=(async()=>{
+  const alg={name:'ECDSA',namedCurve:'P-256'},api=crypto.subtle;
+  try{
+    let g=null;try{g=JSON.parse(localStorage.getItem('chave'));numero=+localStorage.getItem('numero')||0}catch{}
+    if(!g){
+      const par=await api.generateKey(alg,true,['sign','verify']);
+      g={priv:await api.exportKey('jwk',par.privateKey),k:texto64(await api.exportKey('raw',par.publicKey))};
+      try{localStorage.setItem('chave',JSON.stringify(g))}catch{}
+    }
+    const priv=await api.importKey('jwk',g.priv,alg,false,['sign']);
+    eu=g.k.slice(-12);return{priv,k:g.k};
+  }catch{return null}
+})();
+async function enviar(obj){
+  const id=await identidade;let texto=JSON.stringify(obj);
+  if(id){
+    numero=Math.max(Date.now(),numero+1);try{localStorage.setItem('numero',numero)}catch{}
+    const c=JSON.stringify({...obj,n:numero,sala});
+    texto=JSON.stringify({c,k:id.k,s:texto64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},id.priv,new TextEncoder().encode(c)))});
+  }
+  if(!mq||!mq.connected)throw new Error('sem conexão, espere uns segundos');
+  await new Promise((certo,errado)=>mq.publish(CANAL,texto,{qos:1},e=>e?errado(e):certo()));
+}
+// sinal de vida, para a TV mostrar quem está na sala
+const oi=()=>{if(!document.hidden)enviar({oi:$('nome').value.trim()}).catch(()=>{})};
+$('nome').addEventListener('change',oi);document.addEventListener('visibilitychange',oi);setInterval(oi,25000);
+// ordens para a TV: mexer no pedido ou, para o dono, controlar o que toca
+const ordens={};
+async function mandar(cmd,extra,depois){
+  const i=novoId();
+  ordens[i]={depois,prazo:setTimeout(()=>{delete ordens[i];aviso('A TV não respondeu. Tente de novo.')},8000)};
+  try{await enviar({i,cmd,...extra})}catch(x){clearTimeout(ordens[i]?.prazo);delete ordens[i];aviso('Não foi enviado ('+(bloqueio||x.message)+').')}
 }
 let aguardando=null,prazoPedido=null;
 async function pedir(musica,artista,vid){
@@ -77,6 +121,8 @@ async function pedir(musica,artista,vid){
     await enviar({i,nome,musica,artista,vid});
   }catch(x){clearTimeout(prazoPedido);ultimo=0;aviso('Não foi enviado ('+(bloqueio||x.message)+'). Toque de novo.')}
 }
+let inteira=false;
+$('mais').onclick=()=>{inteira=true;mostrar()};
 function mostrar(){
   const colado=linkYT($('filtro').value),texto=colado?'':$('filtro').value.trim().slice(0,80),q=simples(texto);
   $('estilos').hidden=!!(colado||texto);$('lista').hidden=!!colado;
@@ -84,7 +130,10 @@ function mostrar(){
   const achado=q?procurar(texto):null,itens=achado?achado.itens:(cat.find(c=>c[0]===estilo)||['',[]])[1];
   $('dica').hidden=!achado||!cat.length||(itens.length>0&&!achado.parecidas);
   $('dica').textContent=itens.length?'Não achei igual. Você quis dizer:':'Essa não está na nossa lista. Busque no YouTube:';
-  $('lista').replaceChildren(...itens.map(([m,a])=>{
+  // lista curta, para a fila ficar perto; o resto vem no Ver mais
+  const curta=!achado&&!inteira&&itens.length>10;
+  $('mais').hidden=!curta||!!colado;$('mais').textContent='Ver mais '+(itens.length-8)+' músicas de '+estilo;
+  $('lista').replaceChildren(...(curta?itens.slice(0,8):itens).map(([m,a])=>{
     const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');
     const nome=document.createElement('span');nome.textContent=m;s.textContent=a;nome.append(s);b.append(nome);b.onclick=()=>pedir(m,a);li.append(b);return li;
   }));
@@ -154,7 +203,7 @@ function catalogoNovo(texto){
     cat=l.map(([e,itens])=>[String(e),itens.map(([m,a])=>[String(m),String(a)])]);
     indexar();
     if(!cat.some(c=>c[0]===estilo))estilo=cat[0][0];
-    $('estilos').replaceChildren(...cat.map(([e])=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;$('filtro').value='';mostrar()};return b}));
+    $('estilos').replaceChildren(...cat.map(([e])=>{const b=document.createElement('button');b.textContent=e;b.onclick=()=>{estilo=e;inteira=false;$('filtro').value='';mostrar()};return b}));
     mostrar();
   }catch{}
 }
@@ -207,7 +256,8 @@ $('yt').onclick=async()=>{
 $('filtro').onkeydown=e=>{if(e.key==='Enter')(linkYT($('filtro').value)?$('video').querySelector('button'):$('yt'))?.click()};
 function resposta(texto){
   try{
-    const r=JSON.parse(texto);
+    const r=JSON.parse(texto),o=ordens[r.ok||r.nao];
+    if(o){clearTimeout(o.prazo);delete ordens[r.ok||r.nao];if(r.nao)aviso(String(r.erro||'A TV recusou.').slice(0,200));else o.depois?.();return}
     if(r.ok&&aguardando&&r.ok===aguardando.i){clearTimeout(prazoPedido);aviso('Na fila: '+aguardando.musica+' 🎶');
       // pedido atendido: limpa o campo para o próximo, se a pessoa não começou a digitar outra coisa
       if($('filtro').value&&$('filtro').value===aguardando.campo){$('filtro').value='';$('filtro').oninput()}
@@ -224,20 +274,46 @@ function resposta(texto){
   }catch{}
 };
 $('livre').onclick=()=>pedir($('filtro').value.trim(),'');
+const ESTADOS={contando:'Vai começar',carregando:'Carregando',tocando:'Cantando agora',pausado:'Pausado',nota:'Nota na tela'};
+let quadro={itens:[],sala:[],donos:[]};
 function filaNova(texto){
-  try{
-    const l=JSON.parse(texto);
-    $('fila').replaceChildren(...l.map(([c,t])=>{const li=document.createElement('li');li.textContent=c+': '+t;return li}));
-    pintarFila();
-  }catch{}
+  try{const l=JSON.parse(texto);if(!Array.isArray(l?.itens))return;quadro=l;pintarFila()}catch{}
 };
+function botao(rotulo,nome,acao){const b=document.createElement('button');b.textContent=rotulo;b.setAttribute('aria-label',nome);b.onclick=()=>{b.disabled=true;acao();setTimeout(()=>b.disabled=false,1500)};return b}
+$('c-tocar').onclick=()=>mandar('tocar');
+$('c-pular').onclick=()=>mandar('pular');
+$('volume').onchange=()=>mandar('volume',{valor:+$('volume').value});
+$('sou-dono').onclick=()=>{$('form-dono').hidden=!$('form-dono').hidden;if(!$('form-dono').hidden)$('pin').focus()};
+$('form-dono').onsubmit=e=>{
+  e.preventDefault();const pin=$('pin').value.trim();
+  if(!/^\d{4}$/.test(pin)){aviso('O PIN tem 4 números.');return}
+  $('pin').value='';mandar('dono',{pin},()=>{$('form-dono').hidden=true;aviso('Pronto! Você controla a sala por este celular.')});
+};
+if(TESTE_INTERNO)$('pin-ajuda').textContent='Digite o PIN de dono (no teste interno é 1234):';
+identidade.then(()=>pintarFila());
 // a TV avisa quando abre; se ela fechar ou cair, o broker avisa por ela
 const FORA='A TV desta sala está fechada. Abra o karaokê nela ou confira o código da sala.';
 let tvFora=false,soube=false,semTV=null;
 function pintarFila(){
+  const dono=!!eu&&(quadro.donos||[]).includes(eu),itens=quadro.itens,cena=quadro.cena,nomes=quadro.sala||[];
   $('fila').hidden=tvFora;
-  $('vazia').hidden=!tvFora&&$('fila').children.length>0;
+  $('fila').replaceChildren(...itens.map(([n,cantor,titulo,de],i)=>{
+    const li=document.createElement('li'),t=document.createElement('span'),meu=!!eu&&de===eu;
+    t.textContent=cantor+': '+titulo;li.className=meu?'meu':'';li.append(t);
+    if(dono?i>0:meu&&itens.slice(0,i).some(x=>x[3]===eu))li.append(botao('↑','Passar para a frente: '+titulo,()=>mandar('subir',{item:n})));
+    if(meu||dono)li.append(botao('✕','Tirar da fila: '+titulo,()=>mandar('tirar',{item:n})));
+    return li;
+  }));
+  $('vazia').hidden=!tvFora&&itens.length>0;
   $('vazia').textContent=tvFora?'A fila aparece quando o karaokê abrir na TV.':'Ainda sem músicas na fila.';
+  $('cena').hidden=tvFora||!cena;
+  if(cena){$('cena-estado').textContent=ESTADOS[cena[2]]||'';$('cena-quem').textContent=cena[0];$('cena-titulo').textContent=cena[1]}
+  $('controles').hidden=tvFora||!dono;
+  $('c-tocar').textContent=cena?.[2]==='tocando'?'⏸ Pausar':cena?.[2]==='nota'?'▶ Próximo':cena?.[2]==='contando'?'▶ Começar já':'▶ Tocar';
+  $('c-tocar').disabled=!cena&&!itens.length;$('c-pular').disabled=!cena;
+  if(quadro.volume!=null&&document.activeElement!==$('volume'))$('volume').value=quadro.volume;
+  $('na-sala').textContent=!tvFora&&nomes.length?`Na sala (${nomes.length}): ${nomes.join(', ')}`:'';
+  $('sou-dono').hidden=tvFora||dono||!eu;if(tvFora||dono)$('form-dono').hidden=true;
 }
 function estadoTV(texto){
   soube=true;clearTimeout(semTV);
@@ -256,13 +332,13 @@ else{
   try{localStorage.setItem('sala',sala)}catch{}
   if(location.hash.slice(1)!==sala)history.replaceState(null,'',location.pathname+location.search+'#'+sala);
   const troca=document.createElement('a');troca.href='#';troca.textContent='trocar';troca.onclick=e=>{e.preventDefault();irPara('')};
-  $('qual').append('Sala '+sala.toUpperCase().replace(/^(...)/,'$1 ')+' · ',troca);
+  $('qual').append('Sala '+sala.toUpperCase().replace(/^(...)/,'$1 '),...(TESTE_INTERNO?[' (teste interno)']:[' · ',troca]));
   $('app').hidden=false;mostrar();
   if(mq){
     // sem notícia da TV logo depois de conectar: a sala nunca foi aberta (código errado ou antigo)
     mq.on('connect',()=>{
       mq.subscribe([CANAL+'/res',CANAL+'/fila',CANAL+'/tv',CANAL+'/cat']);
-      clearTimeout(semTV);if(!soube)semTV=setTimeout(()=>{if(!soube)estadoTV('0')},3000);
+      oi();clearTimeout(semTV);if(!soube)semTV=setTimeout(()=>{if(!soube)estadoTV('0')},3000);
     });
     const destino={res:resposta,tv:estadoTV,cat:catalogoNovo,fila:filaNova};
     mq.on('message',(t,dados)=>destino[t.slice(CANAL.length+1)]?.(dados.toString()));

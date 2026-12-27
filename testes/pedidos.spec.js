@@ -6,7 +6,7 @@ test('pedido do celular entra na fila da TV e volta confirmado', async ({ festa 
   await cel.locator('#lista button').first().click();
   await expect(cel.locator('#aviso')).toHaveText('Na fila: Evidências 🎶');
   await expect(tv.locator('#fila li span')).toHaveText('Ana: Evidências (Chitãozinho & Xororó)');
-  await expect(cel.locator('#fila li')).toHaveText('Ana: Evidências (Chitãozinho & Xororó)');
+  await expect(cel.locator('#fila li span')).toHaveText('Ana: Evidências (Chitãozinho & Xororó)');
 });
 
 test('sem nome não envia; dois pedidos seguidos precisam de intervalo', async ({ festa }) => {

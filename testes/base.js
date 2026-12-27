@@ -16,18 +16,20 @@ const PLAYER = `window.YT={PlayerState:{ENDED:0,PLAYING:1,PAUSED:2},Player:funct
   const p=window.ytFalso=this;p.tocados=[];p.estado=-1;
   const muda=e=>{p.estado=e;o.events.onStateChange({data:e})};
   p.loadVideoById=v=>{p.tocados.push(v);muda(1)};
-  p.stopVideo=()=>{p.estado=5};p.pauseVideo=()=>{p.estado=2};p.getPlayerState=()=>p.estado;
+  p.stopVideo=()=>{p.estado=5};p.pauseVideo=()=>{if(p.estado!==2)muda(2)};p.playVideo=()=>muda(1);p.volume=100;p.setVolume=v=>{p.volume=v};p.getVolume=()=>p.volume;p.getPlayerState=()=>p.estado;
   p.acabar=()=>muda(0);p.falhar=n=>o.events.onError({data:n});
   setTimeout(()=>o.events.onReady(),0);
 }};onYouTubeIframeAPIReady();`;
 
-async function montar(browser) {
+async function montar(browser, testeInterno) {
   const aedes = await Aedes.createBroker(), mensagens = [], erros = [], buscas = [];
   aedes.on('publish', (p, cliente) => { if (cliente) mensagens.push({ topico: p.topic, texto: p.payload.toString() }); });
   const servidor = http.createServer((req, res) => {
     const arq = PAGINAS[req.url.split('?')[0]];
     if (!arq) { res.writeHead(404); return res.end(); }
-    const html = fs.readFileSync(path.join(RAIZ, arq), 'utf8');
+    let html = fs.readFileSync(path.join(RAIZ, arq), 'utf8');
+    // os testes rodam no modo de verdade, com sala e PIN sorteados; interno.spec.js testa o modo de teste
+    html = html.replace(/const TESTE_INTERNO=(true|false);/, `const TESTE_INTERNO=${testeInterno};`);
     if (!html.includes(BROKER)) throw new Error('endereço do broker mudou em ' + arq + '; atualize testes/base.js');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end(html.replaceAll(BROKER, `ws://localhost:${servidor.address().port}`));
@@ -93,8 +95,9 @@ async function montar(browser) {
 
 exports.expect = base.expect;
 exports.test = base.test.extend({
-  festa: async ({ browser }, use) => {
-    const festa = await montar(browser);
+  testeInterno: [false, { option: true }],
+  festa: async ({ browser, testeInterno }, use) => {
+    const festa = await montar(browser, testeInterno);
     await use(festa);
     await festa.fechar();
     base.expect(festa.erros, 'erros de JavaScript nas páginas').toEqual([]);

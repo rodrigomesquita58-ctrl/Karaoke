@@ -5,6 +5,7 @@ module.exports = defineConfig({
   expect: { timeout: 10000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  workers: '100%',
   retries: 0,
   reporter: 'list',
   use: {

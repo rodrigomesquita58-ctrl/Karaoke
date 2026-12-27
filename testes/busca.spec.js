@@ -55,3 +55,9 @@ test('continua rápida com 2.000 músicas', async ({ festa }) => {
   expect(ms).toBeLessThan(100);
   console.log('busca em 2.000 músicas: ' + ms.toFixed(1) + ' ms');
 });
+
+test('a lista de um estilo começa curta e abre inteira no Ver mais', async ({ festa }) => {
+  const [, cel] = await nova(festa); const total = await cel.evaluate(() => cat[0][1].length);
+  await expect(cel.locator('#lista li')).toHaveCount(8);
+  await cel.click('#mais'); await expect(cel.locator('#lista li')).toHaveCount(total); await expect(cel.locator('#mais')).toBeHidden();
+});

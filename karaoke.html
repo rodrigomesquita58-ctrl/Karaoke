@@ -119,7 +119,7 @@ body:not(.trancado) #senha{display:none}
   body.palco aside{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}#qr:empty{display:none}#qr img,#qr canvas{display:block;width:7.5rem;height:7.5rem}#pedir{text-align:center}#pedir p{margin:.5rem 0 .2rem;font-weight:700}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
+#qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}#qr:empty{display:none}#qr img,#qr canvas{display:block;width:7.5rem;height:7.5rem}#pedir{text-align:center}#pedir p{margin:.5rem 0 .2rem;font-weight:700}#presentes{display:block;color:var(--salvia);overflow-wrap:anywhere;margin-top:.2rem}#cfg-pin b{display:block;font:800 3.4rem/1.1 var(--titulo);color:var(--ouro);letter-spacing:.15em}#ajustes{overflow:auto}#ajustes button[hidden]{display:none}#ajustes h3{margin:1.1rem 0 .2rem}#ajustes p{margin:.4rem 0}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
 #ajustes{position:fixed;inset:0;z-index:15;display:grid;place-content:center;padding:1rem;background:#0f1115f2;text-align:center}#ajustes[hidden]{display:none}#ajustes>div{width:min(440px,90vw)}#ajustes input{margin:.5rem 0}
 </style>
 </head>
@@ -156,7 +156,7 @@ body:not(.trancado) #senha{display:none}
     <button id="sortear" style="width:100%;margin:.2rem 0 .5rem">🎲 Sortear música</button>
     <ul id="catalogo"></ul>
   </div>
-  <div class="card" id="pedir"><h3>Peça pelo celular</h3><div id="qr"></div><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small></div>
+  <div class="card" id="pedir"><h3>Peça pelo celular</h3><div id="qr"></div><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small><small id="presentes"></small></div>
   <div class="card"><h3>Fila</h3><ol id="fila"></ol></div>
   <div class="card">
     <h3>Outra música</h3>
@@ -179,8 +179,13 @@ body:not(.trancado) #senha{display:none}
   <p id="cfg-estado" role="status"></p>
   <button id="cfg-salvar">Salvar</button> <button id="cfg-apagar" class="sec">Apagar chave</button> <button id="cfg-fechar" class="sec">Fechar</button>
   <p><small>A chave fica salva só neste navegador. Janela anônima não guarda.</small></p>
+  <h3>Dono da sala</h3>
+  <p id="cfg-pin" role="status"></p>
+  <button id="cfg-dono" class="sec">Cadastrar dono</button> <button id="cfg-sem-dono" class="sec">Remover donos</button>
+  <h3>Sala e fila</h3>
   <p id="cfg-sala-txt"></p>
-  <button id="cfg-sala" class="sec">Trocar sala</button>
+  <button id="cfg-sala" class="sec">Trocar sala</button> <button id="cfg-revezar" class="sec"></button>
+  <h3>Vídeos recusados</h3>
   <p id="cfg-recusados" role="status"></p>
   <button id="cfg-liberar" class="sec">Liberar vídeos recusados</button>
 </div></div>
@@ -190,6 +195,9 @@ body:not(.trancado) #senha{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
+// TESTE INTERNO: enquanto for true, a sala é sempre a mesma e o PIN de dono é sempre 1234.
+// Antes de abrir para o público, troque para false nas duas páginas (karaoke.html e karaokefila.html).
+const TESTE_INTERNO=true;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let player,pronto=false,pendente=null,analyser,buf,ctx,limiar=0.02,calibrando=null;
@@ -202,12 +210,13 @@ zerar();
 
 function onYouTubeIframeAPIReady(){
   player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{rel:0,playsinline:1},events:{
-    onReady:()=>{pronto=true;if(pendente)tocar(pendente)},
+    onReady:()=>{pronto=true;if(store.get('volume',null)!==null)player.setVolume(store.get('volume'));if(pendente)tocar(pendente)},
     onStateChange:e=>{
       // acabou sem nota para mostrar (microfone desligado ou pouco canto): segue para a próxima da fila
       if(e.data===YT.PlayerState.ENDED&&!encerrar()&&!largar)proxima();
       if(e.data===YT.PlayerState.PLAYING){clearTimeout(vigia);$('socorro').hidden=true}
       if(e.data===YT.PlayerState.PLAYING&&!calibrando)$('status').textContent=analyser?'Valendo! Pode cantar.':'Ligue o microfone para valer nota.';
+      publicar();
     },
     onError:e=>{
       zerar();ultimoErro=e.data;clearTimeout(vigia);vigia=setTimeout(socorro,4000);
@@ -235,13 +244,26 @@ function sorteia(chave,lista){
 }
 const abertura=['VAI COMEÇAR O SHOW DE HORROR! 👻','VAI COMEÇAR A POESIA! 🌹','TAPEM OS OUVIDOS! 🙉','JÁ PODEM PEDIR DESCULPA AOS VIZINHOS! 🚨','A CAIXA DE SOM PEDIU SOCORRO! 🔊','O CACHORRO JÁ SE ESCONDEU! 🐶','TIREM OS COPOS DE VIDRO DE PERTO! 🥛','LÁ VEM O TALENTO... OU NÃO! 🤡'];
 let relogio=null,largar=null;
+// quem está cantando agora e os dois últimos cantores, para o revezamento
+let emCena=null,cantaram=[];
+const quem=x=>x.cantor==='Anônimo'?'':simples(x.cantor).trim();
+// ninguém canta três seguidas se houver outra pessoa esperando; fora isso, a ordem de chegada vale
+function revezar(){
+  if(!store.get('revezar',true))return;
+  const resto=[...fila],ultimos=[...cantaram],nova=[];
+  while(resto.length){
+    const [a,b]=ultimos.slice(-2),outro=a&&a===b?resto.findIndex(x=>quem(x)!==a):0;
+    const [x]=resto.splice(Math.max(0,outro),1);nova.push(x);ultimos.push(quem(x));
+  }
+  fila=nova;
+}
 function contagem(item,depois){
   clearInterval(relogio);clearTimeout(relogio);
   const num=$('numero');let n=5;
   $('vez').textContent='🎤 Vez de: '+item.cantor;
   num.className='';num.textContent=n;
   $('contagem').style.display='grid';$('pular').focus();
-  largar=()=>{clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';depois()};
+  largar=()=>{clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';depois();publicar()};
   relogio=setInterval(()=>{
     if(--n){num.textContent=n;return}
     clearInterval(relogio);
@@ -313,6 +335,7 @@ function tocar(item){
   atual=item;
   pendente=null;zerar();cantorAtual=item.cantor;$('cantor').value=item.cantor;
   $('final').style.display='none';
+  emCena=item;cantaram=[...cantaram,quem(item)].slice(-2);desenhar();
   if(pronto)player.stopVideo();
   contagem(item,()=>{$('status').textContent='Carregando o vídeo...';carregar(item)});
 }
@@ -523,7 +546,25 @@ const estadoRecusados=()=>{
   $('cfg-liberar').disabled=!n;
 };
 $('cfg-liberar').onclick=()=>{recusados={};store.set('recusados',recusados);estadoRecusados()};
-$('config').onclick=()=>{$('cfg-chave').value='';estadoChave();estadoRecusados();$('cfg-sala-txt').textContent='Sala dos pedidos pelo celular: '+nomeSala;$('ajustes').hidden=false;$('cfg-chave').focus()};
+// o PIN aparece só na TV, vale 3 minutos, para um celular, e cai depois de 5 erros
+function fecharPin(){clearTimeout(pinDono?.fim);pinDono=null;estadoDono()}
+function estadoDono(){
+  const n=Object.keys(donos).length,p=$('cfg-pin');
+  if(pinDono){const b=document.createElement('b');b.textContent=pinDono.pin;p.replaceChildren('No celular, toque em "Sou o dono da sala" e digite:',b)}
+  else p.textContent=n?`${n} celular${n>1?'es podem':' pode'} pausar, pular, mudar o volume e mexer na fila.`:'Ninguém cadastrado. O dono pausa, pula, muda o volume e mexe na fila pelo celular.';
+  if(TESTE_INTERNO)p.append(' Teste interno: o PIN é sempre 1234.');
+  $('cfg-dono').hidden=$('cfg-sala').hidden=TESTE_INTERNO;
+  $('cfg-sem-dono').hidden=!n;$('cfg-dono').textContent=pinDono?'Gerar outro PIN':'Cadastrar dono';
+  $('cfg-revezar').textContent='Revezar cantores: '+(store.get('revezar',true)?'ligado':'desligado');
+}
+$('cfg-dono').onclick=()=>{
+  clearTimeout(pinDono?.fim);
+  const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');
+  pinDono={pin,erros:0,ate:Date.now()+180000,fim:setTimeout(fecharPin,180000)};estadoDono();
+};
+$('cfg-sem-dono').onclick=()=>{donos={};store.set('donos',donos);estadoDono();publicar()};
+$('cfg-revezar').onclick=()=>{store.set('revezar',!store.get('revezar',true));estadoDono();desenhar()};
+$('config').onclick=()=>{$('cfg-chave').value='';estadoChave();estadoRecusados();estadoDono();$('cfg-sala-txt').textContent='Sala dos pedidos pelo celular: '+nomeSala;$('ajustes').hidden=false;$('cfg-chave').focus()};
 // sala nova: quem tinha o código antigo deixa de alcançar esta TV
 let certezaSala=null;
 $('cfg-sala').onclick=()=>{
@@ -567,23 +608,111 @@ $('buscar').onclick=async()=>{
 const LETRAS='bcdfghjkmnpqrstvwxyz23456789';
 const novaSala=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(n=>LETRAS[n%LETRAS.length]).join('');
 let sala=store.get('sala','');
-if(!/^[a-z0-9]{6}$/.test(sala)){sala=novaSala();store.set('sala',sala)}
+if(TESTE_INTERNO)sala='123456';
+else if(!/^[a-z0-9]{6}$/.test(sala)){sala=novaSala();store.set('sala',sala)}
 const nomeSala=sala.toUpperCase().replace(/^(...)/,'$1 ');
 $('sala').textContent='Sala '+nomeSala;
 const CANAL='vmakaraoke-eb4a6e220b04a28b-'+sala;
 const mq=window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000,keepalive:30,will:{topic:CANAL+'/tv',payload:'0',qos:1,retain:true}}):null;
 const enviar=(fim,texto,reter)=>{if(mq&&mq.connected)mq.publish(CANAL+fim,texto,{qos:1,retain:!!reter});else if(fim==='/fila')ultimaFila=''};
 let envio=null,ultimaFila='[]';
+const novoId=()=>Math.random().toString(36).slice(2,12);
+const curto=k=>k?k.slice(-12):'';
+function cena(){
+  if(!emCena)return null;
+  let e='carregando';
+  if(largar)e='contando';
+  else if($('final').style.display==='grid')e='nota';
+  else if($('direto'))e='tocando';
+  else try{e={[YT.PlayerState.PLAYING]:'tocando',[YT.PlayerState.PAUSED]:'pausado'}[player.getPlayerState()]||e}catch{}
+  return[emCena.cantor.slice(0,30),emCena.titulo.slice(0,60),e];
+}
+// o que os celulares veem: quem canta, a fila, quem está na sala e quem são os donos
 function contarFila(){
-  const resumo=JSON.stringify(fila.slice(0,15).map(f=>[f.cantor.slice(0,30),f.titulo.slice(0,60)]));
+  let volume=null;try{volume=Math.round(player.getVolume())}catch{}
+  const resumo=JSON.stringify({cena:cena(),itens:fila.map(f=>[f.n,f.cantor.slice(0,30),f.titulo.slice(0,60),curto(f.dono)]),
+    sala:[...presentes.values()].map(x=>x.nome).slice(0,60),donos:Object.keys(donos).map(curto),volume});
   if(resumo===ultimaFila)return;
   ultimaFila=resumo;
   enviar('/fila',resumo,true);
 }
-function receber(m){
+function publicar(){clearTimeout(envio);envio=setTimeout(contarFila,300)}
+// quem está na sala: cada celular dá sinal de vida; sem sinal por 75 segundos, sai da lista
+const presentes=new Map();
+function pintarPresentes(){
+  const n=[...presentes.values()].map(x=>x.nome);
+  $('presentes').textContent=n.length?`Na sala (${n.length}): ${n.slice(0,8).join(', ')}${n.length>8?' e mais '+(n.length-8):''}`:'';
+  publicar();
+}
+setInterval(()=>{
+  let mudou=false;for(const [k,x] of presentes)if(Date.now()-x.visto>75000){presentes.delete(k);mudou=true}
+  if(mudou)pintarPresentes();
+},15000);
+// donos da sala: chave do celular -> número da última ordem aceita, para ordem antiga não valer de novo
+let donos=store.get('donos',{}),pinDono=null;
+function ordem(p,k,id){
+  const dono=Object.hasOwn(donos,k),i=fila.findIndex(f=>f.n===p.item),it=fila[i];
+  const nega=erro=>enviar('/res',JSON.stringify({nao:id,erro})),feito=()=>{desenhar();enviar('/res',JSON.stringify({ok:id}))};
+  if(!k)return nega('Este navegador não consegue se identificar. Atualize o navegador do celular.');
+  if(dono){if(!(p.n>donos[k]))return;donos[k]=p.n;store.set('donos',donos)}
+  if(p.cmd==='dono'){
+    if(TESTE_INTERNO){if(String(p.pin)!=='1234')return nega('PIN errado. No teste interno é 1234.');donos[k]=p.n;store.set('donos',donos);estadoDono();return feito()}
+    if(!pinDono||Date.now()>pinDono.ate)return nega('Na TV, abra Configurações e toque em Cadastrar dono para ver o PIN.');
+    if(String(p.pin)!==pinDono.pin){if(++pinDono.erros>=5)fecharPin();return nega('PIN errado. Confira na TV.')}
+    donos[k]=p.n;store.set('donos',donos);fecharPin();return feito();
+  }
+  if(p.cmd==='tirar'||p.cmd==='subir'){
+    if(!it)return nega('Esse pedido não está mais na fila.');
+    if(!dono&&it.dono!==k)return nega('Só quem pediu ou o dono da sala pode mexer nesse pedido.');
+    if(p.cmd==='tirar'){fila.splice(i,1);return feito()}
+    // o dono passa na frente de qualquer um; os outros só trocam a ordem dos próprios pedidos
+    const j=dono?i-1:fila.slice(0,i).findLastIndex(f=>f.dono===k);
+    if(j<0)return nega('Esse pedido já é o primeiro.');
+    [fila[i],fila[j]]=[fila[j],fila[i]];revezar();
+    if(fila[i]===it){desenhar();return nega('O revezamento não deixa a mesma pessoa cantar três seguidas.')}
+    return feito();
+  }
+  if(!dono)return nega('Só o dono da sala pode fazer isso.');
+  if(p.cmd==='tocar'){
+    if(!emCena)proxima();
+    else if(largar)largar();
+    else if($('final').style.display==='grid')$('fechar').click();
+    else if($('direto'))return nega('Este vídeo está no modo alternativo: pause pela TV.');
+    else try{player.getPlayerState()===YT.PlayerState.PLAYING?player.pauseVideo():player.playVideo()}catch{return nega('O vídeo não respondeu.')}
+    return feito();
+  }
+  if(p.cmd==='pular'){pularMusica();return feito()}
+  if(p.cmd==='volume'){
+    const v=Math.max(0,Math.min(100,Math.round(+p.valor)));if(!Number.isFinite(v))return;
+    store.set('volume',v);try{player.setVolume(v)}catch{}
+    setTimeout(publicar,300);return feito();
+  }
+}
+// cada celular assina o que manda; aqui se confere que a mensagem é de quem diz ser e desta sala
+const bytes=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function assinada(e){
+  const alg={name:'ECDSA',namedCurve:'P-256'},pub=await crypto.subtle.importKey('raw',bytes(e.k),alg,false,['verify']);
+  return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,bytes(e.s),new TextEncoder().encode(e.c));
+}
+async function tratar(texto){
+  let p=JSON.parse(texto),k='';
+  if(p&&p.s){
+    if(crypto.subtle){if(!await assinada(p))return;k=p.k}
+    texto=p.c;p=JSON.parse(texto);if(p.sala!==sala)return;
+  }
+  receber({id:String(p.i),time:Date.now()/1000,message:texto},k);
+}
+function receber(m,k){
   const vistos=store.get('pedidos',[]);
-  if(vistos.includes(m.id))return;
   let p;try{p=JSON.parse(m.message)}catch{return}
+  if(typeof p?.oi==='string'){
+    if(!k||presentes.size>=100&&!presentes.has(k))return;
+    const nome=p.oi.trim().slice(0,30)||'Convidado',antes=presentes.get(k)?.nome;
+    presentes.set(k,{nome,visto:Date.now()});if(antes!==nome)pintarPresentes();
+    return;
+  }
+  if(vistos.includes(m.id))return;
+  if(typeof p?.cmd==='string'){store.set('pedidos',[...vistos,m.id].slice(-300));ordem(p,k,m.id);return}
   if(typeof p?.busca==='string'){
     store.set('pedidos',[...vistos,m.id].slice(-300));
     if(Date.now()/1000-m.time<90)responder(p);
@@ -599,17 +728,17 @@ function receber(m){
   const vid=/^[\w-]{11}$/.test(p.vid)?p.vid:'';
   const outras=[vid,...(achada?achada[0].split(' '):[]),...(store.get('achados',{})[consulta]||[])].filter(Boolean);
   if(!outras.length&&!chave()){recusar('Essa música depende da busca do YouTube, e a TV está sem a chave. Escolha outra ou avise quem cuida da TV.');return}
-  fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo'});
+  fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo',dono:k||''});
   desenhar();$('status').textContent='Novo pedido na fila: '+musica;
   enviar('/res',JSON.stringify({ok:m.id}));
 }
 if(window.QRCode)new QRCode($('qr'),{text:'https://vmalab.com.br/karaokefila#'+sala,width:240,height:240});
 function desenhar(){
-  store.set('fila',fila);
-  clearTimeout(envio);envio=setTimeout(contarFila,3000);
+  for(const it of fila)it.n??=novoId();
+  revezar();store.set('fila',fila);publicar();
   $('fila').replaceChildren(...fila.map((it,i)=>{
     const li=document.createElement('li'),nome=document.createElement('span');nome.textContent=`${it.cantor}: ${it.titulo}`;
-    const b=document.createElement('button');b.textContent='▶';b.setAttribute('aria-label','Tocar agora');b.onclick=()=>{fila.splice(i,1);desenhar();tocar(it)};
+    const b=document.createElement('button');b.textContent='▶';b.setAttribute('aria-label','Tocar agora');b.onclick=()=>{fila.splice(i,1);tocar(it)};
     const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Tirar da fila');x.onclick=()=>{fila.splice(i,1);desenhar()};
     li.append(nome,b,x);return li;
   }));
@@ -619,6 +748,7 @@ function desenhar(){
   }));
 }
 desenhar();
+let emOrdem=Promise.resolve();
 if(mq){
   mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
     enviar('/cat',JSON.stringify(Object.entries(catalogo).map(([estilo,l])=>[estilo,l.map(x=>[x[1],x[2]])])),true);
@@ -629,7 +759,7 @@ if(mq){
     // aviso de TV fechada vindo de outra aba ou de uma conexão antiga: esta continua aberta
     if(t===CANAL+'/tv'){if(dados.toString()!=='1')enviar('/tv','1',true);return}
     if(pacote.retain)return;
-    try{const texto=dados.toString();receber({id:String(JSON.parse(texto).i),time:Date.now()/1000,message:texto})}catch{}
+    const texto=dados.toString();if(texto.length<=4000)emOrdem=emOrdem.then(()=>tratar(texto)).catch(()=>{});
   });
 }else $('ligacao').textContent='Pedidos indisponíveis. Recarregue a página.';
 // dois cliques para zerar, para ninguém apagar sem querer
@@ -792,7 +922,7 @@ function encerrar(){
     r.nota>=30?['Valeu a coragem 😅','A plateia finge que gostou 👏']:
     ['A plateia pediu o dinheiro de volta 💸','Recomendação médica: uma aula de canto 🩺']);
   $('f-det').textContent=`Participação ${pc(r.part)} · Afinação ${pc(r.afin)} · Firmeza ${pc(r.estab)} · Energia ${pc(r.ener)} · Bônus +${bonus}`;
-  $('final').style.display='grid';$('fechar').focus();fanfarra(r.nota);
+  $('final').style.display='grid';publicar();$('fechar').focus();fanfarra(r.nota);
   ranking.push({nome,nota:r.nota});ranking.sort((a,b)=>b.nota-a.nota);ranking=ranking.slice(0,10);
   store.set('ranking',ranking);desenhar();
   return true;
@@ -837,7 +967,13 @@ addEventListener('keydown',e=>{
   }
   if(alvo){e.preventDefault();alvo.focus();alvo.scrollIntoView({block:'nearest'})}
 });
-function proxima(){if(fila.length){const it=fila.shift();desenhar();tocar(it)}}
+function proxima(){if(fila.length)tocar(fila.shift());else{emCena=null;publicar()}}
+// tira de cena o que estiver acontecendo (contagem, vídeo ou nota) e chama o próximo
+function pularMusica(){
+  clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';$('final').style.display='none';
+  limparSocorro();atual=null;zerar();try{player.stopVideo()}catch{}
+  proxima();
+}
 $('fechar').onclick=()=>{$('final').style.display='none';proxima()};
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>

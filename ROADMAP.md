@@ -9,7 +9,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [ ] 3. **Base em arquivo próprio (`catalogo.json`):** música, artista, estilo, idioma, vídeos em ordem de preferência e data da verificação. Migrar as 92 músicas e achar vídeo para as 62 que não têm. *Depende da chave do YouTube para achar e conferir vídeos.*
 - [ ] 4. **Robô diário da base:** procura karaokês, confere se existe, se toca fora do YouTube e no Brasil, remove repetidos, troca vídeos mortos. Meta: 500 músicas, depois 2.000. *Depende da chave do YouTube.*
 - [x] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
-- [ ] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
+- [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *A troca de serviço depende de aprovação.*
 - [ ] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
 - [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV.
@@ -27,6 +27,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 
 ## Descobertas a tratar
 
+- **Antes de abrir ao público:** trocar `TESTE_INTERNO` para `false` em `karaoke.html` e `karaokefila.html`. Pedido em 27/12/2026: enquanto o teste é interno, sala fixa (123456) e PIN de dono sempre 1234. Nesse modo, qualquer pessoa com o endereço entra e controla a sala, e duas TVs abertas recebem os mesmos pedidos.
 - **Item 3, falta:** achar vídeo para as 67 músicas que não têm (62 que nunca tiveram e 5 que perderam o único). A ferramenta está pronta (`npm run base -- buscar`) e espera a chave do YouTube.
 - **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no Supabase da VPS. O SQL está em `banco/`, testado com os papéis do Supabase (público só lê, `service_role` grava). Falta rodar na VPS, expor o schema na API e ligar o app, mantendo a cópia embutida como reserva. O Realtime do mesmo Supabase é o candidato para o item 7.
 - **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
@@ -53,3 +54,9 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Testado:** 36 testes passam. Com 2.000 músicas, cada busca leva cerca de 10 ms no computador de teste.
 - **Não testado:** celular antigo de verdade; busca real no YouTube, por falta da chave.
 - **Decisão:** a busca no YouTube só dispara no botão ou no "ir" do teclado, porque cada uma gasta cota.
+
+### Rodada 5 — controles da sala
+- **Feito:** quem está na sala aparece na TV e no celular. Cada um tira e reordena os próprios pedidos. O dono, cadastrado por PIN, pausa, pula, muda o volume e mexe em toda a fila. Ninguém canta três seguidas se houver outra pessoa esperando (dá para desligar em Configurações). O celular assina o que manda, e a TV confere. Modo de teste interno com sala e PIN fixos. Lista de músicas encurtada, com "Ver mais".
+- **Testado:** 46 testes passam, inclusive ordem copiada, alterada, sem assinatura e de outra sala.
+- **Não testado:** volume e pausa no player real do YouTube. Em iPhone e iPad usados como TV, o sistema não deixa a página mudar o volume.
+- **Decisão:** o revezamento olha o nome do cantor, não o celular, porque uma pessoa pode pedir por outras.
