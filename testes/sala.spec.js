@@ -7,9 +7,13 @@ test('o QR code da TV leva ao endereço certo, com o código da sala', async ({ 
   const tv = await festa.tv(), sala = await festa.sala(tv);
   expect(sala).toMatch(/^[bcdfghjkmnpqrstvwxyz2-9]{6}$/);
   await expect(tv.locator('#sala')).toHaveText('Sala ' + comEspaco(sala));
-  await tv.locator('#qr').scrollIntoViewIfNeeded();
-  const img = PNG.sync.read(await tv.locator('#qr').screenshot());
-  expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data).toBe('https://vmalab.com.br/karaokefila#' + sala);
+  // sempre um QR code à vista, e só um: painel ou palco, com ou sem música
+  for (const palco of [false, true]) for (const cantando of [false, true]) {
+    await tv.evaluate(([p, c]) => { modoPalco(p); emCena = c ? { titulo: 'M', cantor: 'Ana' } : null; publicar(); }, [palco, cantando]);
+    const qr = tv.locator('.qr:visible'); await expect(qr).toHaveCount(1); await expect(qr).toBeInViewport({ ratio: 1 });
+    const img = PNG.sync.read(await qr.screenshot());
+    expect(jsQR(new Uint8ClampedArray(img.data), img.width, img.height)?.data).toBe('https://vmalab.com.br/karaokefila#' + sala);
+  }
 });
 
 test('quem entra pelo QR code recebe da TV o catálogo inteiro', async ({ festa }) => {

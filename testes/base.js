@@ -70,12 +70,14 @@ async function montar(browser, testeInterno) {
       return pg;
     },
     // abre a TV já destrancada e conectada; sem contexto, é como um navegador novo
-    async tv({ ctx, guardado } = {}) {
+    async tv({ ctx, guardado, palco } = {}) {
       ctx ??= await festa.contexto({ viewport: { width: 1366, height: 768 } });
       if (guardado) await ctx.addInitScript(g => { if (!localStorage.getItem('sala')) for (const k in g) localStorage.setItem(k, JSON.stringify(g[k])); }, guardado);
       const pg = await festa.pagina(ctx, '/karaoke');
       await pg.fill('#pin', '1234'); await pg.click('#senha button');
       await base.expect(pg.locator('#ligacao')).toHaveText('Recebendo pedidos ✓');
+      // a TV abre no palco; quem não testa o palco abre o painel de músicas, como uma pessoa faria
+      if (!palco && await pg.evaluate(() => document.body.classList.contains('palco'))) await pg.click('#palco');
       return pg;
     },
     // broker fora do ar (true) e de volta (false); quem estava conectado cai

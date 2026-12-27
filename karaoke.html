@@ -54,7 +54,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.res:focus-visibl
 #estilos button{min-height:2.2rem;padding:.3rem .75rem;border-radius:99px;background:#2a2f3b;font-size:.85rem}
 #estilos button[aria-pressed=true]{background:var(--neve);color:#111}
 #catalogo{list-style:none;margin:0;padding:3px;max-height:17rem;overflow-y:auto}
-#catalogo li{display:block;padding:0;border:0}#catalogo li::before{content:none}
+#catalogo li{display:block;padding:0;border:0}#catalogo li::before{content:none}#catalogo.curta li:nth-child(n+9){display:none}#ver-mais[hidden]{display:none}
 #catalogo button{display:flex;justify-content:space-between;align-items:center;gap:.6rem;width:100%;text-align:left;background:transparent;border-bottom:1px solid var(--borda);border-radius:8px}
 #catalogo small{display:block;color:var(--salvia);font-weight:400}
 #catalogo em{font-style:normal;color:var(--ouro);white-space:nowrap}
@@ -82,7 +82,7 @@ details{margin-top:.6rem;color:var(--salvia)}summary{cursor:pointer;padding:.25r
 #final b{display:block;font-size:30vmin;line-height:1;color:var(--ouro)}
 #final h2{font-size:clamp(1.4rem,5vmin,4rem);margin:2vmin}
 #final p{color:var(--salvia);max-width:40ch;margin:0 auto 1.2rem}
-#vez{font-size:clamp(1.3rem,5vmin,3.5rem)}
+#vez{font-size:clamp(1.5rem,8vmin,7rem);line-height:1.1;margin:0 0 1vmin}
 #numero{font-size:38vmin;line-height:1.05;color:var(--ouro);max-width:18ch;margin-bottom:4vmin}
 #numero.texto{font-size:clamp(2rem,9vmin,7rem)}
 #senha>div{width:min(360px,90vw)}
@@ -115,11 +115,46 @@ body:not(.trancado) #senha{display:none}
   #frase{font-size:1.45rem;margin-bottom:.2rem}
   #luzes{height:.7rem}#bonus{margin-top:.1rem}
   #cantor{flex:1 1 7rem;min-width:0}
-  body.palco main{grid-template-columns:minmax(0,1fr)}
-  body.palco aside{display:none}
+  main{grid-template-rows:minmax(0,1fr) auto}
+  section{grid-row:1/3}aside{grid-column:2;grid-row:1}
+  /* painel de músicas aberto: QR code e próximos ficam presos no rodapé da coluna */
+  main #pedir{text-align:left;grid-column:2;grid-row:2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .8rem;align-items:center;padding:.6rem}
+  #pedir .qr{grid-row:1/3}#pedir .qr img,#pedir .qr canvas{width:7rem;height:7rem}
+  #pedir #agora,#pedir #presentes,#onde h3{display:none}#pedir p{margin:0}#pedir #sala{margin:0}
+  #proximos h3{margin:0;font-size:.9rem;color:var(--salvia)}#seguir li{padding:.1rem 0;border:0}#seguir li:nth-child(n+3){display:none}
+  #seguir b,#seguir small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seguir small{font-size:.8rem}
+  /* palco: a tela da festa, para ler a 3 metros. Nenhuma letra menor que 2,2% da altura */
+  html.palco{font-size:max(11px,min(1.35vw,2.4vh))}
+  .palco main{grid-template-columns:minmax(0,1fr) 23vw;grid-template-rows:minmax(0,1fr)}
+  .palco section{grid-row:1}.palco aside{display:none}
+  .palco button,.palco small,.palco #status,.palco #bonus{font-size:1rem}
+  .palco main #pedir{grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:1.6vh;text-align:center;overflow:hidden;padding:1rem}
+  .palco #pedir>*{flex:0 0 auto}.palco #pedir #agora:not([hidden]){display:block}.palco.parado #pedir #presentes{display:block;margin-top:auto;max-height:2.9em;overflow:hidden}
+  .palco #ligacao.ok{display:none}.palco #agora-musica{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .palco .placar{padding-top:.3rem;padding-bottom:.3rem}.palco .bola{width:4rem;height:4rem}.palco #nota-ao-vivo{font-size:1.6rem}.palco #bonus:empty{display:none}
+  .palco.parado #calibrar,.palco.parado #encerrar{display:none}
+  .palco #agora b{font:800 1.7rem/1.1 var(--titulo)}
+  .palco #pedir .qr img,.palco #pedir .qr canvas{width:min(15vw,25vh);height:min(15vw,25vh)}
+  .palco #onde p:not(#sala){font-size:1rem}.palco #pedir #sala{font-size:1.5rem;line-height:1.1;letter-spacing:.02em;white-space:nowrap}
+  .palco #proximos{flex:0 1 auto;min-height:0;overflow:hidden}.palco #proximos h3{font-size:1.15rem;color:var(--ouro);margin-bottom:.2rem}
+  .palco #seguir li::before{flex-basis:1rem}.palco #seguir li{display:flex;padding:.15rem 0;border-bottom:1px solid var(--borda)}.palco #seguir li:nth-child(n+4){display:none}
+  .palco #seguir b{font-size:1.4rem;line-height:1.2}.palco #seguir small{font-size:1rem}
+  .palco #cantor{display:none}
+  /* sem música em cena, o player sai de vista (não fica coberto) e o convite ocupa o lugar */
+  .parado #player{visibility:hidden}
+  .parado #convite{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4vw;padding:2vw;background:var(--veludo)}
+  .parado #convite .qr{flex:0 0 auto;margin:0}.parado #convite .qr img,.parado #convite .qr canvas{width:min(24vw,46vh);height:min(24vw,46vh)}
+  .parado #convite h2{font-size:3rem;line-height:1.05;margin:0 0 1rem}.parado #convite li{font-size:1.5rem;border:0;justify-content:flex-start}.parado #convite li::before{color:var(--ouro)}
+  .parado #convite p{font-size:1.2rem;color:var(--ouro);font-weight:700;margin:1rem 0 0}
+  .parado #pedir .qr{display:none}.parado:not(.palco) #pedir{grid-template-columns:minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}#qr:empty{display:none}#qr img,#qr canvas{display:block;width:7.5rem;height:7.5rem}#pedir{text-align:center}#pedir p{margin:.5rem 0 .2rem;font-weight:700}#presentes{display:block;color:var(--salvia);overflow-wrap:anywhere;margin-top:.2rem}#cfg-pin b{display:block;font:800 3.4rem/1.1 var(--titulo);color:var(--ouro);letter-spacing:.15em}#ajustes{overflow:auto}#ajustes button[hidden]{display:none}#ajustes h3{margin:1.1rem 0 .2rem}#ajustes p{margin:.4rem 0}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
+.qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}.qr:empty{display:none}.qr img,.qr canvas{display:block;width:7.5rem;height:7.5rem}
+#pedir{text-align:center}#pedir p{margin:.3rem 0 .2rem;font-weight:700}#agora[hidden]{display:none}#agora b,#agora span{display:block;overflow-wrap:anywhere}#agora small{color:var(--ouro);font-weight:700}
+#proximos{text-align:left}#seguir span{display:block}#seguir b,#seguir small{display:block}#seguir small{color:var(--salvia)}#seguir:empty::after{content:'Fila vazia: a próxima pode ser a sua!';color:var(--salvia)}
+#vez-musica{font-size:clamp(1.1rem,4vmin,3rem);margin:0;color:var(--salvia)}#contagem .depois{margin:4vmin 0 0}.depois{font-size:clamp(1rem,3.2vmin,2.4rem)}
+#convite{display:none}
+#presentes{display:block;color:var(--salvia);overflow-wrap:anywhere;margin-top:.2rem}#cfg-pin b{display:block;font:800 3.4rem/1.1 var(--titulo);color:var(--ouro);letter-spacing:.15em}#ajustes{overflow:auto}#ajustes button[hidden]{display:none}#ajustes h3{margin:1.1rem 0 .2rem}#ajustes p{margin:.4rem 0}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
 #ajustes{position:fixed;inset:0;z-index:15;display:grid;place-content:center;padding:1rem;background:#0f1115f2;text-align:center}#ajustes[hidden]{display:none}#ajustes>div{width:min(440px,90vw)}#ajustes input{margin:.5rem 0}
 </style>
 </head>
@@ -129,6 +164,7 @@ body:not(.trancado) #senha{display:none}
 <main>
 <section>
   <div class="video"><div id="player"></div>
+    <div id="convite"><div id="qr-grande" class="qr"></div><div><h2>Peça sua música</h2><ol><li><span>Aponte a câmera do celular para o QR code</span></li><li><span>Escreva o seu nome</span></li><li><span>Escolha a música e cante!</span></li></ol><p id="convite-fila"></p></div></div>
     <div id="socorro" hidden><p><b>O vídeo não começou.</b> Tente na ordem:</p><button id="s-play">▶ Dar play</button><button id="s-direto" class="sec">Abrir o vídeo de outro jeito</button><a id="s-yt" target="_blank" rel="noopener">Abrir no YouTube</a><small id="s-diag"></small></div>
   </div>
   <div class="card placar">
@@ -137,7 +173,9 @@ body:not(.trancado) #senha{display:none}
   </div>
   <div class="card controles">
     <input id="cantor" placeholder="Quem vai cantar?" aria-label="Quem vai cantar?">
-    <button id="mic">1. Ligar microfone</button>
+    <button id="t-tocar">▶ Começar</button>
+    <button id="t-pular" class="sec">⏭ Pular</button>
+    <button id="mic" class="sec">1. Ligar microfone</button>
     <button id="calibrar" class="sec" title="Com a música tocando e ninguém cantando">2. Calibrar</button>
     <button id="encerrar" class="sec">Ver nota</button>
     <button id="retorno" class="sec" aria-pressed="false">🔈 Ouvir minha voz</button>
@@ -145,6 +183,13 @@ body:not(.trancado) #senha{display:none}
     <div id="status" role="status">Escolha a música e ligue o microfone.</div>
   </div>
 </section>
+<div class="card" id="pedir">
+  <div id="agora" hidden><small>Cantando agora</small><b id="agora-quem"></b><span id="agora-musica"></span></div>
+  <div id="qr" class="qr"></div>
+  <div id="onde"><h3>Peça pelo celular</h3><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small></div>
+  <div id="proximos"><h3>A seguir</h3><ol id="seguir"></ol></div>
+  <small id="presentes"></small>
+</div>
 <aside>
   <div class="card">
     <h3>Escolha a próxima</h3>
@@ -155,9 +200,9 @@ body:not(.trancado) #senha{display:none}
     <div id="estilos" class="linha" role="group" aria-label="Estilo"></div>
     <button id="sortear" style="width:100%;margin:.2rem 0 .5rem">🎲 Sortear música</button>
     <ul id="catalogo"></ul>
+    <button id="ver-mais" class="sec" style="width:100%;margin-top:.4rem"></button>
   </div>
-  <div class="card" id="pedir"><h3>Peça pelo celular</h3><div id="qr"></div><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small><small id="presentes"></small></div>
-  <div class="card"><h3>Fila</h3><ol id="fila"></ol></div>
+    <div class="card"><h3>Fila</h3><ol id="fila"></ol></div>
   <div class="card">
     <h3>Outra música</h3>
     <div class="linha"><input id="busca" placeholder="Nome da música" aria-label="Nome da música"><button id="buscar" class="sec">Buscar</button></div>
@@ -189,8 +234,8 @@ body:not(.trancado) #senha{display:none}
   <p id="cfg-recusados" role="status"></p>
   <button id="cfg-liberar" class="sec">Liberar vídeos recusados</button>
 </div></div>
-<div id="contagem"><h2 id="vez"></h2><div id="numero" aria-live="assertive"></div><button id="pular" class="sec">Pular</button></div>
-<div id="final"><div><h2 id="f-nome"></h2><b id="f-nota"></b><h2 id="f-frase"></h2><p id="f-det"></p><button id="fechar">Próximo</button></div></div>
+<div id="contagem"><h2 id="vez"></h2><p id="vez-musica"></p><div id="numero" aria-live="assertive"></div><button id="pular" class="sec">Começar já</button><p class="depois"></p></div>
+<div id="final"><div><h2 id="f-nome"></h2><b id="f-nota"></b><h2 id="f-frase"></h2><p id="f-det"></p><button id="fechar">Próximo</button><p class="depois"></p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -261,10 +306,11 @@ function revezar(){
 function contagem(item,depois){
   clearInterval(relogio);clearTimeout(relogio);
   const num=$('numero');let n=5;
-  $('vez').textContent='🎤 Vez de: '+item.cantor;
+  $('vez').textContent='🎤 Vez de: '+item.cantor;$('vez-musica').textContent=item.titulo;
+  const antes=document.activeElement;
   num.className='';num.textContent=n;
   $('contagem').style.display='grid';$('pular').focus();
-  largar=()=>{clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';depois();publicar()};
+  largar=()=>{clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';depois();publicar();(antes?.tagName==='INPUT'&&antes.getClientRects().length?antes:$('t-tocar')).focus({preventScroll:true})};
   relogio=setInterval(()=>{
     if(--n){num.textContent=n;return}
     clearInterval(relogio);
@@ -441,11 +487,18 @@ const catalogo=/*base*/{
 // sem filtro mostra o estilo escolhido; com filtro procura em todos, ignorando acentos
 let estiloAtual='Sertanejo';
 const simples=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// lista curta, para a fila ficar perto de quem anda com o controle; o Ver mais abre inteira
+$('ver-mais').onclick=()=>{
+  $('catalogo').classList.remove('curta');$('ver-mais').hidden=true;
+  $('catalogo').children[8].firstChild.focus();
+};
 function mostrar(estilo){
   estiloAtual=estilo;
   const busca=simples($('filtro').value.trim());
   [...$('estilos').children].forEach(b=>b.setAttribute('aria-pressed',!busca&&b.textContent===estilo));
   const itens=busca?Object.values(catalogo).flat().filter(x=>simples(x[1]+' '+x[2]).includes(busca)):catalogo[estilo];
+  const curta=!busca&&itens.length>10;
+  $('catalogo').classList.toggle('curta',curta);$('ver-mais').hidden=!curta;$('ver-mais').textContent=`Ver mais ${itens.length-8} músicas de ${estilo}`;
   $('catalogo').replaceChildren(...itens.map(([id,musica,artista])=>{
     const li=document.createElement('li'),b=document.createElement('button'),nome=document.createElement('span'),a=document.createElement('small'),acao=document.createElement('em');
     nome.textContent=musica;a.textContent=artista;nome.append(a);acao.textContent='+ Fila';
@@ -639,7 +692,30 @@ function contarFila(){
   ultimaFila=resumo;
   enviar('/fila',resumo,true);
 }
-function publicar(){clearTimeout(envio);envio=setTimeout(contarFila,300)}
+// começar, pausar, continuar ou passar para a próxima, conforme o que está na tela
+function alternar(){
+  if(!emCena)proxima();
+  else if(largar)largar();
+  else if($('final').style.display==='grid')$('fechar').click();
+  else if($('direto'))return'Este vídeo está no modo alternativo: pause pela TV.';
+  else try{player.getPlayerState()===YT.PlayerState.PLAYING?player.pauseVideo():player.playVideo()}catch{return'O vídeo não respondeu.'}
+  return'';
+}
+const deQuem=x=>x.cantor+' · '+x.titulo;
+function pintarCena(){
+  const c=cena(),e=c&&c[2];
+  document.body.classList.toggle('parado',!c);
+  $('agora').hidden=!c;if(c){$('agora-quem').textContent=emCena.cantor;$('agora-musica').textContent=emCena.titulo}
+  $('t-tocar').textContent=!c?'▶ Começar':e==='tocando'?'⏸ Pausar':e==='pausado'?'▶ Continuar':'▶ Tocar';
+  $('t-tocar').disabled=!c&&!fila.length;$('t-pular').disabled=!c;
+  $('convite-fila').textContent=fila.length?'Primeira da fila: '+deQuem(fila[0])+'. Aperte ▶ Começar.':'';
+  document.querySelectorAll('.depois').forEach(d=>d.textContent=fila.length?'Depois: '+deQuem(fila[0]):'');
+  $('seguir').replaceChildren(...fila.slice(0,4).map(it=>{
+    const li=document.createElement('li'),sp=document.createElement('span'),b=document.createElement('b'),m=document.createElement('small');
+    b.textContent=it.cantor;m.textContent=it.titulo;sp.append(b,m);li.append(sp);return li;
+  }));
+}
+function publicar(){pintarCena();clearTimeout(envio);envio=setTimeout(contarFila,300)}
 // quem está na sala: cada celular dá sinal de vida; sem sinal por 75 segundos, sai da lista
 const presentes=new Map();
 function pintarPresentes(){
@@ -654,7 +730,7 @@ setInterval(()=>{
 // donos da sala: chave do celular -> número da última ordem aceita, para ordem antiga não valer de novo
 let donos=store.get('donos',{}),pinDono=null;
 function ordem(p,k,id){
-  const dono=Object.hasOwn(donos,k),i=fila.findIndex(f=>f.n===p.item),it=fila[i];
+  const dono=Object.prototype.hasOwnProperty.call(donos,k),i=fila.findIndex(f=>f.n===p.item),it=fila[i];
   const nega=erro=>enviar('/res',JSON.stringify({nao:id,erro})),feito=()=>{desenhar();enviar('/res',JSON.stringify({ok:id}))};
   if(!k)return nega('Este navegador não consegue se identificar. Atualize o navegador do celular.');
   if(dono){if(!(p.n>donos[k]))return;donos[k]=p.n;store.set('donos',donos)}
@@ -669,21 +745,14 @@ function ordem(p,k,id){
     if(!dono&&it.dono!==k)return nega('Só quem pediu ou o dono da sala pode mexer nesse pedido.');
     if(p.cmd==='tirar'){fila.splice(i,1);return feito()}
     // o dono passa na frente de qualquer um; os outros só trocam a ordem dos próprios pedidos
-    const j=dono?i-1:fila.slice(0,i).findLastIndex(f=>f.dono===k);
+    const j=dono?i-1:fila.slice(0,i).map(f=>f.dono).lastIndexOf(k);
     if(j<0)return nega('Esse pedido já é o primeiro.');
     [fila[i],fila[j]]=[fila[j],fila[i]];revezar();
     if(fila[i]===it){desenhar();return nega('O revezamento não deixa a mesma pessoa cantar três seguidas.')}
     return feito();
   }
   if(!dono)return nega('Só o dono da sala pode fazer isso.');
-  if(p.cmd==='tocar'){
-    if(!emCena)proxima();
-    else if(largar)largar();
-    else if($('final').style.display==='grid')$('fechar').click();
-    else if($('direto'))return nega('Este vídeo está no modo alternativo: pause pela TV.');
-    else try{player.getPlayerState()===YT.PlayerState.PLAYING?player.pauseVideo():player.playVideo()}catch{return nega('O vídeo não respondeu.')}
-    return feito();
-  }
+  if(p.cmd==='tocar'){const erro=alternar();return erro?nega(erro):feito()}
   if(p.cmd==='pular'){pularMusica();return feito()}
   if(p.cmd==='volume'){
     const v=Math.max(0,Math.min(100,Math.round(+p.valor)));if(!Number.isFinite(v))return;
@@ -744,7 +813,8 @@ function receber(m,k){
   desenhar();$('status').textContent='Novo pedido na fila: '+musica;
   responderPedido(m.id,{ok:m.id});
 }
-if(window.QRCode)new QRCode($('qr'),{text:'https://vmalab.com.br/karaokefila#'+sala,width:240,height:240});
+// correção M em vez de H: quadrados maiores, que a câmera lê de mais longe
+if(window.QRCode)for(const onde of['qr','qr-grande'])new QRCode($(onde),{text:'https://vmalab.com.br/karaokefila#'+sala,width:464,height:464,correctLevel:QRCode.CorrectLevel.M});
 function desenhar(){
   for(const it of fila)it.n??=novoId();
   revezar();store.set('fila',fila);publicar();
@@ -777,11 +847,11 @@ document.addEventListener('visibilitychange',()=>{
 });
 let emOrdem=Promise.resolve();
 if(mq){
-  mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
+  mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';$('ligacao').className='ok';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
     enviar('/cat',JSON.stringify(Object.entries(catalogo).map(([estilo,l])=>[estilo,l.map(x=>[x[1],x[2]])])),true);
     ultimaFila='';contarFila();
   });
-  mq.on('close',()=>$('ligacao').textContent='Sem conexão com os pedidos, tentando de novo...');
+  mq.on('close',()=>{$('ligacao').textContent='Sem conexão com os pedidos, tentando de novo...';$('ligacao').className=''});
   mq.on('message',(t,dados,pacote)=>{
     // aviso de TV fechada vindo de outra aba ou de uma conexão antiga: esta continua aberta
     if(t===CANAL+'/tv'){if(dados.toString()!=='1')enviar('/tv','1',true);return}
@@ -866,10 +936,16 @@ $('retorno').onclick=async()=>{
   b.disabled=false;
 };
 $('ganho').oninput=()=>{if(retorno)retorno.ganho.gain.value=+$('ganho').value};
-$('palco').onclick=()=>{
-  const ligado=document.body.classList.toggle('palco');
-  $('palco').textContent=ligado?'Mostrar músicas':'Modo palco';
-};
+// o palco é a tela da festa; o painel de músicas abre e fecha pelo botão, e a escolha fica guardada
+function modoPalco(ligado){
+  store.set('palco',ligado);
+  document.documentElement.classList.toggle('palco',ligado);document.body.classList.toggle('palco',ligado);
+  $('palco').textContent=ligado?'Músicas e fila':'Modo palco';
+}
+modoPalco(store.get('palco',true));
+$('palco').onclick=()=>modoPalco(!document.body.classList.contains('palco'));
+$('t-tocar').onclick=()=>{const erro=alternar();if(erro)$('status').textContent=erro};
+$('t-pular').onclick=()=>pularMusica();
 function ouvir(){
   analyser.getFloatTimeDomainData(buf);
   const rms=Math.sqrt(buf.reduce((t,v)=>t+v*v,0)/buf.length);
@@ -967,7 +1043,9 @@ $('pular').onclick=()=>{if(largar)largar()};
 // trava simples de entrada
 const abrir=()=>{
   document.body.classList.remove('trancado');acesa();
-  if(recuperada&&fila.length&&!emCena){$('status').textContent='A festa foi recuperada. Aperte ▶ para recomeçar: '+fila[0].titulo;$('fila').querySelector('button').focus()}
+  const palco=document.body.classList.contains('palco');
+  if(recuperada&&fila.length&&!emCena){$('status').textContent='A festa foi recuperada. Aperte ▶ para recomeçar: '+fila[0].titulo;(palco?$('t-tocar'):$('fila').querySelector('button')).focus()}
+  else if(palco)($('t-tocar').disabled?$('palco'):$('t-tocar')).focus({preventScroll:true});
   else $('estilos').firstChild.focus({preventScroll:true});
 };
 // tela apagada derruba a conexão: pede para o aparelho não dormir enquanto a página estiver aberta
@@ -984,21 +1062,56 @@ $('cheia').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
 };
-// setas do controle remoto movem o foco entre botões e campos
+// controle remoto: setas movem o foco, OK aperta, Voltar fecha, e as teclas de tocar e avançar funcionam
+const meio=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+// se o botão em foco sumir (música tirada da fila, tela fechada), a próxima seta parte do lugar dele
+let ultimoFoco=[0,0];
+addEventListener('focusin',e=>{ultimoFoco=meio(e.target)});
+function voltar(){
+  if(!$('ajustes').hidden){$('cfg-fechar').click();$('config').focus();return true}
+  if(!document.body.classList.contains('palco')&&!largar&&$('final').style.display!=='grid'){modoPalco(true);$('palco').focus();return true}
+  return false;
+}
+// nome da tecla; TVs LG e Samsung mandam só o número
+const TECLAS={461:'Voltar',10009:'Voltar',415:'MediaPlay',19:'MediaPause',10252:'MediaPlayPause',417:'MediaTrackNext',10233:'MediaTrackNext'};
 addEventListener('keydown',e=>{
-  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
-  if(!d)return;
-  const de=document.activeElement;
-  if(de.tagName==='INPUT'&&d[0])return;
-  const area=document.body.classList.contains('trancado')?$('senha'):largar?$('contagem'):$('final').style.display==='grid'?$('final'):document.body;
-  const itens=[...area.querySelectorAll('button,input,summary,.res')].filter(el=>el!==de&&el.getClientRects().length&&!el.disabled&&getComputedStyle(el).visibility!=='hidden');
-  const c=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
-  const a=de===document.body?[0,0]:c(de);
-  let alvo=null,menor=Infinity;
-  for(const el of itens){
-    const b=c(el),dx=b[0]-a[0],dy=b[1]-a[1],frente=dx*d[0]+dy*d[1],lado=Math.abs(dx*d[1])+Math.abs(dy*d[0]);
-    if(frente>5&&frente+lado*2<menor){menor=frente+lado*2;alvo=el}
+  const trancado=document.body.classList.contains('trancado'),de=document.activeElement,tecla=TECLAS[e.keyCode]||e.key;
+  if(!trancado){
+    if(['Voltar','Escape','GoBack','BrowserBack'].includes(tecla)){if(voltar())e.preventDefault();return}
+    const tocando=cena()?.[2]==='tocando';
+    if(tecla==='MediaPlayPause'||tecla==='MediaPlay'&&!tocando||tecla==='MediaPause'&&tocando){e.preventDefault();$('t-tocar').click();return}
+    if(tecla==='MediaTrackNext'){e.preventDefault();if(emCena)pularMusica();return}
   }
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[tecla];
+  if(!d)return;
+  // no campo de texto, esquerda e direita andam nas letras e só saem dele na ponta
+  if(de.tagName==='INPUT'&&d[0]){
+    if(de.type==='range')return;
+    if(de.value&&(d[0]<0?de.selectionStart>0:de.selectionEnd<de.value.length))return;
+  }
+  const area=trancado?$('senha'):!$('ajustes').hidden?$('ajustes'):largar?$('contagem'):$('final').style.display==='grid'?$('final'):document.body;
+  const itens=[...area.querySelectorAll('button,input,summary,a[href],.res')].filter(el=>el!==de&&el.getClientRects().length&&!el.disabled&&(el.tagName==='SUMMARY'||!el.closest('details:not([open])'))&&getComputedStyle(el).visibility!=='hidden');
+  const a=area.contains(de)&&de!==document.body?meio(de):ultimoFoco;
+  // dentro de uma lista que rola, anda primeiro pela lista; de fora, só entra no que está à vista
+  const rolos=[$('catalogo'),document.querySelector('aside')],dentro=rolos.filter(r=>r!==de&&r.contains(de));
+  const avista=el=>rolos.every(r=>{
+    if(!r.contains(el)||r.contains(de))return true;
+    const [x,y]=meio(el),q=r.getBoundingClientRect();return x>=q.left&&x<=q.right&&y>=q.top&&y<=q.bottom;
+  });
+  let alvo=null;
+  for(const onde of [...dentro,area]){
+    let menor=Infinity;
+    for(const el of itens){
+      if(!onde.contains(el)||!avista(el))continue;
+      const b=meio(el),dx=b[0]-a[0],dy=b[1]-a[1],frente=dx*d[0]+dy*d[1],lado=Math.abs(dx*d[1])+Math.abs(dy*d[0]);
+      // de lado, dentro da lista, só vale o que está na mesma linha: senão, a seta sai da lista
+      if(frente<=5||onde!==area&&d[0]&&lado>frente)continue;
+      if(frente+lado*2<menor){menor=frente+lado*2;alvo=el}
+    }
+    if(alvo)break;
+  }
+  // sem foco e sem nada naquela direção: vai para o primeiro, para o controle nunca ficar perdido
+  if(!alvo&&!itens.includes(de)&&!area.contains(de)||!alvo&&de===document.body)alvo=itens[0];
   if(alvo){e.preventDefault();alvo.focus();alvo.scrollIntoView({block:'nearest'})}
 });
 function proxima(){if(fila.length)tocar(fila.shift());else{emCena=null;store.set('cena',null);publicar()}}

@@ -11,7 +11,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [x] 5. **Busca única no celular:** primeiro a base, tolerando acento e erro de digitação; depois o YouTube.
 - [x] 6. **Sala:** quem está conectado, remover ou reordenar o próprio pedido, revezamento, e dono da sala com pausar, pular, remover e volume.
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
-- [ ] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
+- [x] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
 - [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV.
 - [ ] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
 
@@ -30,6 +30,8 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Antes de abrir ao público:** trocar `TESTE_INTERNO` para `false` em `karaoke.html` e `karaokefila.html`. Pedido em 27/12/2026: enquanto o teste é interno, sala fixa (123456) e PIN de dono sempre 1234. Nesse modo, qualquer pessoa com o endereço entra e controla a sala, e duas TVs abertas recebem os mesmos pedidos.
 - **Item 3, falta:** achar vídeo para as 67 músicas que não têm (62 que nunca tiveram e 5 que perderam o único). A ferramenta está pronta (`npm run base -- buscar`) e espera a chave do YouTube.
 - **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no Supabase da VPS. O SQL está em `banco/`, testado com os papéis do Supabase (público só lê, `service_role` grava). Falta rodar na VPS, expor o schema na API e ligar o app, mantendo a cópia embutida como reserva. O Realtime do mesmo Supabase é o candidato para o item 7.
+- **App de TV:** no player do YouTube, o botão "Pular anúncio" só aceita clique; as setas do controle não entram nele. Testar na TV de verdade e considerar no app de Android TV.
+- **Começo da festa:** quando chega o primeiro pedido, alguém ainda precisa apertar ▶ na TV (ou o dono, no celular). Avaliar começar sozinho.
 - **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
 
 ## Diário
@@ -66,3 +68,9 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Testado:** 54 testes passam. Desfazer as correções uma a uma (resposta repetida, música recuperada, reenvio) derruba os testes correspondentes.
 - **Não testado:** broker de verdade, celular de verdade voltando da tela apagada, e se cada modelo de TV aceita manter a tela acesa.
 - **Falta no item 7:** trocar o broker público. Hoje quem souber o código da sala consegue ler e publicar nela.
+
+### Rodada 7 — tela da TV
+- **Feito:** o Modo palco virou a tela padrão, com uma coluna fixa ao lado do vídeo: quem canta, QR code, sala e os três próximos. Nada fica sobre o player. Sem música, o player sai de vista e entra o convite com QR code grande e três passos. O botão "Músicas e fila" abre o painel, que mantém QR code e próximos presos no rodapé. Botões de tocar, pausar e pular na TV, teclas de tocar, pausar, avançar e voltar do controle, e setas que respeitam as listas que rolam. O QR code tem menos quadrados, para a câmera ler de mais longe.
+- **Testado:** 62 testes passam. Em 1920x1080, 1366x768 e 1280x720: nenhuma letra do palco menor que 2,2% da altura, três próximos inteiros e nada sobre o player. Uma varredura só com as setas chega a todos os botões do palco, do painel e das configurações. O QR code é lido em todas as situações.
+- **Não testado:** TV e controle de verdade, câmera de celular a 3 metros, e os códigos das teclas de cada marca (os de LG e Samsung vêm da documentação que conheço, sem aparelho para conferir).
+- **Limite:** o painel "Músicas e fila" tem letra menor; ele é para quem opera de perto. De longe, a tela é a do palco.
