@@ -28,7 +28,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 ## Descobertas a tratar
 
 - **Item 3, falta:** achar vídeo para as 67 músicas que não têm (62 que nunca tiveram e 5 que perderam o único). A ferramenta está pronta (`npm run base -- buscar`) e espera a chave do YouTube.
-- **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no banco da VPS, em vez do Supabase. O SQL está em `banco/`. Falta rodar na VPS e definir como o app lê o banco: a página não pode falar direto com o PostgreSQL, precisa de uma API na VPS.
+- **Banco de dados:** decidido em 27/12/2026, num schema próprio (`karaoke`) no Supabase da VPS. O SQL está em `banco/`, testado com os papéis do Supabase (público só lê, `service_role` grava). Falta rodar na VPS, expor o schema na API e ligar o app, mantendo a cópia embutida como reserva. O Realtime do mesmo Supabase é o candidato para o item 7.
 - **Item 9:** com o app instalado no Android, dá para receber o link direto do botão Compartilhar do YouTube, sem copiar e colar.
 
 ## Diário

@@ -1,4 +1,4 @@
--- Schema do karaokê (PostgreSQL 13 ou mais novo).
+-- Schema do karaokê, para Supabase ou PostgreSQL 13 ou mais novo.
 -- Pode rodar mais de uma vez: só cria o que falta, não apaga nada e não mexe em outros schemas.
 begin;
 
@@ -33,5 +33,26 @@ select m.id, m.musica, m.artista, m.estilo, m.idioma,
 from karaoke.musicas m
 left join karaoke.videos v on v.musica_id = m.id and v.ativo
 group by m.id;
+
+-- No Supabase: o app (anon) só lê; quem grava é o robô, com a chave service_role.
+-- Num PostgreSQL comum esses papéis não existem, e este trecho não faz nada.
+do $$
+begin
+  if exists (select from pg_roles where rolname = 'anon')
+     and exists (select from pg_roles where rolname = 'authenticated')
+     and exists (select from pg_roles where rolname = 'service_role') then
+    alter table karaoke.musicas enable row level security;
+    alter table karaoke.videos enable row level security;
+    drop policy if exists "todos leem" on karaoke.musicas;
+    drop policy if exists "todos leem" on karaoke.videos;
+    create policy "todos leem" on karaoke.musicas for select to anon, authenticated using (true);
+    create policy "todos leem" on karaoke.videos for select to anon, authenticated using (true);
+    alter view karaoke.catalogo set (security_invoker = true);
+    grant usage on schema karaoke to anon, authenticated, service_role;
+    grant select on karaoke.musicas, karaoke.videos, karaoke.catalogo to anon, authenticated;
+    grant select, insert, update, delete on karaoke.musicas, karaoke.videos to service_role;
+    grant select on karaoke.catalogo to service_role;
+  end if;
+end $$;
 
 commit;

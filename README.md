@@ -44,7 +44,7 @@ npm run base -- buscar
 ```
 
 ## Banco de dados
-`banco/001_schema.sql` cria o schema `karaoke` num PostgreSQL 13 ou mais novo, e `banco/002_musicas.sql` carrega as músicas. Os dois podem rodar mais de uma vez, não apagam nada e não mexem em outros schemas. O app ainda não lê o banco. Depois de mudar `catalogo.json`, refaça a carga:
+`banco/001_schema.sql` cria o schema `karaoke` (Supabase ou PostgreSQL 13 ou mais novo), e `banco/002_musicas.sql` carrega as músicas. Os dois podem rodar mais de uma vez, não apagam nada e não mexem em outros schemas. No Supabase, o app só lê e só a chave `service_role` grava. O app ainda não lê o banco. Depois de mudar `catalogo.json`, refaça a carga:
 
 ```bash
 npm run base -- sql
