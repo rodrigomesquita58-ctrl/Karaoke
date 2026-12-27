@@ -15,7 +15,7 @@ test('sem nome não envia; dois pedidos seguidos precisam de intervalo', async (
   await expect(cel.locator('#aviso')).toHaveText('Escreva o seu nome primeiro.');
   await cel.fill('#nome', 'Ana'); await cel.locator('#lista button').first().click();
   await expect(cel.locator('#aviso')).toContainText('Na fila');
-  await cel.locator('#lista button').nth(1).click();
+  await cel.locator('#lista li:nth-child(2) button').first().click();
   await expect(cel.locator('#aviso')).toContainText('Calma!');
   await expect(tv.locator('#fila li')).toHaveCount(1);
 });

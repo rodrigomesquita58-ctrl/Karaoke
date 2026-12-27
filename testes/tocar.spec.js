@@ -18,7 +18,7 @@ test('com nota, mostra o resultado, guarda no ranking e espera o Próximo', asyn
   const tv = await festa.tv(); await encher(tv, DUAS); await tv.click('#mic');
   await expect(tv.locator('#mic')).toHaveText('Microfone ligado ✓');
   await tocarPrimeira(tv); await expect.poll(() => tocados(tv)).toHaveLength(1);
-  await tv.evaluate(() => { Object.assign(s, { total: 300, voz: 200, afin: 150, pares: 180, estavel: 150, energia: 120 }); ytFalso.acabar(); });
+  await tv.evaluate(() => { Object.assign(s, { total: 300, voz: 200, claros: 200, ax: 150, pares: 180, estavel: 150, energia: 120 }); ytFalso.acabar(); });
   await expect(tv.locator('#final')).toBeVisible(); await expect(tv.locator('#f-nome')).toHaveText('Ana');
   await expect(tv.locator('#ranking li')).toContainText(['Ana']);
   await expect(tv.locator('#fila li')).toHaveCount(1);

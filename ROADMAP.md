@@ -13,7 +13,7 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - [ ] 7. **Conexão estável:** reconectar sozinho, não perder a fila, e trocar o broker público por um serviço com controle de acesso. *Reconexão e fila: feitas na rodada 6. Falta só a troca do serviço, que espera o Supabase da VPS.*
 - [x] 8. **Tela da TV:** legível a 3 metros, próximos cantores e QR code sempre visíveis, uso completo pelo controle remoto.
 - [ ] 9. **Instalável no celular (PWA)** e, por último, app para Android TV / Google TV. *PWA: feito na rodada 8. Falta o app de TV, que fica por último.*
-- [ ] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
+- [x] 10. **Diversão:** nota mais justa, dueto, favoritos, histórico da festa e ranking da noite.
 
 ## Regras
 
@@ -79,3 +79,21 @@ Objetivo: uma pessoa abre a sala no celular, no notebook ou na TV; os convidados
 - **Feito:** a página de pedidos pode ser instalada na tela do celular, com ícone próprio. No Android instalado, o Karaokê aparece no botão Compartilhar do YouTube e a música chega com título e capa. A página abre sem internet, com a última lista de músicas, e o pedido feito assim vai quando a rede volta. No iPhone, um botão explica o caminho.
 - **Testado:** 68 testes passam. O Chromium não aponta erro no manifesto nem impedimento para instalar. Testado sem os arquivos novos no site (tudo funciona) e com eles (instalar, compartilhar, abrir sem rede, versão nova ganha da guardada, página da TV fora do alcance).
 - **Não testado:** instalação e Compartilhar em celular de verdade, e o site entregando os arquivos novos.
+
+### Rodada 9 — diversão
+- **Nota mais justa.** A afinação era medida contra o lá 440 Hz, mas muita base é gravada um pouco acima ou abaixo. Agora vale o quanto as notas concordam entre si. Solo e introdução não contam contra quem canta (até 35% da música), trocar de nota não conta como tremor, e microfone baixo quase não pesa. O limiar da voz se ajusta sozinho ao barulho da sala; calibrar virou opcional.
+
+  | Cantor simulado | Antes | Agora |
+  |---|---|---|
+  | Bom | 92 | 97 |
+  | Bom, base 40 cents acima | 64 | 97 |
+  | Bom, com 60 s de solo | 83 | 97 |
+  | Mediano | 84 | 78 |
+  | Fraco | 76 | 57 |
+  | Notas ao acaso | 58 | 39 |
+
+- **Dupla:** o celular aceita um segundo nome; a TV mostra os dois, e o revezamento conta cada um. Vozes misturadas contam como participação.
+- **Favoritas:** estrela em cada música, guardadas só no celular. As do YouTube são conferidas de novo a cada 30 dias.
+- **Noite:** ranking com a melhor nota de cada um (na TV parada, na tela da nota e no celular) e a lista de quem já cantou. A noite acaba depois de 6 horas sem ninguém cantar, e nada fica guardado além de 30 dias.
+- **Testado:** 75 testes passam, com os cantores simulados passando pelo motor de verdade e a detecção de nota com menos de 5 cents de erro em som sintético.
+- **Não testado:** voz e microfone de verdade, com música saindo na mesma sala. O app não conhece a melodia: ele mede firmeza e afinação, não se a nota é a da música.

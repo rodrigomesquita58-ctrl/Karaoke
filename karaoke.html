@@ -68,8 +68,8 @@ li{display:flex;align-items:center;justify-content:space-between;gap:.6rem;paddi
 li span{min-width:0;overflow-wrap:anywhere}
 li::before{content:counter(n);flex:0 0 1.6rem;color:var(--salvia);font-weight:700}
 li span:first-of-type{flex:1}
-#ranking li:nth-child(1)::before{content:'🥇'}#ranking li:nth-child(2)::before{content:'🥈'}#ranking li:nth-child(3)::before{content:'🥉'}
-#ranking b{color:var(--ouro);font:800 1.25rem var(--titulo)}
+.ranking li:nth-child(1)::before{content:'🥇'}.ranking li:nth-child(2)::before{content:'🥈'}.ranking li:nth-child(3)::before{content:'🥉'}
+.ranking b{color:var(--ouro);font:800 1.25rem var(--titulo)}
 #fila:empty::after{content:'Ninguém na fila. Escolha uma música no catálogo.';color:var(--salvia)}
 #ranking:empty::after{content:'As notas aparecem aqui. Quem abre o show?';color:var(--salvia)}
 #zerar{margin-top:.6rem}
@@ -130,6 +130,7 @@ body:not(.trancado) #senha{display:none}
   .palco button,.palco small,.palco #status,.palco #bonus{font-size:1rem}
   .palco main #pedir{grid-row:1;display:flex;flex-direction:column;align-items:stretch;gap:1.6vh;text-align:center;overflow:hidden;padding:1rem}
   .palco #pedir>*{flex:0 0 auto}.palco #pedir #agora:not([hidden]){display:block}.palco.parado #pedir #presentes{display:block;margin-top:auto;max-height:2.9em;overflow:hidden}
+  .palco.parado #campeoes:not([hidden]){display:block;text-align:left}.palco #campeoes h3{font-size:1.15rem;color:var(--ouro);margin-bottom:.2rem}.palco #podio li{font-size:1.2rem;padding:.15rem 0}
   .palco #ligacao.ok{display:none}.palco #agora-musica{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .palco .placar{padding-top:.3rem;padding-bottom:.3rem}.palco .bola{width:4rem;height:4rem}.palco #nota-ao-vivo{font-size:1.6rem}.palco #bonus:empty{display:none}
   .palco.parado #calibrar,.palco.parado #encerrar{display:none}
@@ -152,8 +153,8 @@ body:not(.trancado) #senha{display:none}
 .qr{width:max-content;margin:0 auto;background:#fff;padding:8px;border-radius:8px}.qr:empty{display:none}.qr img,.qr canvas{display:block;width:7.5rem;height:7.5rem}
 #pedir{text-align:center}#pedir p{margin:.3rem 0 .2rem;font-weight:700}#agora[hidden]{display:none}#agora b,#agora span{display:block;overflow-wrap:anywhere}#agora small{color:var(--ouro);font-weight:700}
 #proximos{text-align:left}#seguir span{display:block}#seguir b,#seguir small{display:block}#seguir small{color:var(--salvia)}#seguir:empty::after{content:'Fila vazia: a próxima pode ser a sua!';color:var(--salvia)}
-#vez-musica{font-size:clamp(1.1rem,4vmin,3rem);margin:0;color:var(--salvia)}#contagem .depois{margin:4vmin 0 0}.depois{font-size:clamp(1rem,3.2vmin,2.4rem)}
-#convite{display:none}
+#vez-musica{font-size:clamp(1.1rem,4vmin,3rem);margin:0;color:var(--salvia)}#contagem .depois{margin:4vmin 0 0}#final .depois{margin:3vmin auto 0}.depois{font-size:clamp(1rem,3.2vmin,2.4rem)}
+#convite,#campeoes{display:none}
 #presentes{display:block;color:var(--salvia);overflow-wrap:anywhere;margin-top:.2rem}#cfg-pin b{display:block;font:800 3.4rem/1.1 var(--titulo);color:var(--ouro);letter-spacing:.15em}#ajustes{overflow:auto}#ajustes button[hidden]{display:none}#ajustes h3{margin:1.1rem 0 .2rem}#ajustes p{margin:.4rem 0}#pedir #sala{margin:0 0 .3rem;font:800 1.35rem var(--titulo);color:var(--ouro);letter-spacing:.06em}
 #ajustes{position:fixed;inset:0;z-index:15;display:grid;place-content:center;padding:1rem;background:#0f1115f2;text-align:center}#ajustes[hidden]{display:none}#ajustes>div{width:min(440px,90vw)}#ajustes input{margin:.5rem 0}
 </style>
@@ -188,6 +189,7 @@ body:not(.trancado) #senha{display:none}
   <div id="qr" class="qr"></div>
   <div id="onde"><h3>Peça pelo celular</h3><p>vmalab.com.br/karaokefila</p><p id="sala"></p><small id="ligacao">Conectando...</small></div>
   <div id="proximos"><h3>A seguir</h3><ol id="seguir"></ol></div>
+  <div id="campeoes" hidden><h3>🏆 Ranking da noite</h3><ol id="podio" class="ranking"></ol></div>
   <small id="presentes"></small>
 </div>
 <aside>
@@ -214,7 +216,8 @@ body:not(.trancado) #senha{display:none}
       <small>Fica salva só neste navegador. Sem ela, a busca não funciona.</small>
     </details>
   </div>
-  <div class="card"><h3>Ranking</h3><ol id="ranking"></ol><button id="zerar" class="sec">Zerar ranking</button></div>
+  <div class="card"><h3>Ranking da noite</h3><ol id="ranking" class="ranking"></ol><button id="zerar" class="sec">Zerar ranking</button>
+    <details><summary>Já cantaram</summary><ol id="cantadas"></ol></details></div>
 </aside>
 </main>
 <div id="ajustes" hidden role="dialog" aria-label="Configurações"><div>
@@ -235,7 +238,7 @@ body:not(.trancado) #senha{display:none}
   <button id="cfg-liberar" class="sec">Liberar vídeos recusados</button>
 </div></div>
 <div id="contagem"><h2 id="vez"></h2><p id="vez-musica"></p><div id="numero" aria-live="assertive"></div><button id="pular" class="sec">Começar já</button><p class="depois"></p></div>
-<div id="final"><div><h2 id="f-nome"></h2><b id="f-nota"></b><h2 id="f-frase"></h2><p id="f-det"></p><button id="fechar">Próximo</button><p class="depois"></p></div></div>
+<div id="final"><div><h2 id="f-nome"></h2><b id="f-nota"></b><h2 id="f-frase"></h2><h2 id="f-lugar"></h2><p id="f-det"></p><button id="fechar">Próximo</button><p class="depois"></p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -246,9 +249,9 @@ const TESTE_INTERNO=true;
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let player,pronto=false,pendente=null,analyser,buf,ctx,limiar=0.02,calibrando=null;
-let fila=store.get('fila',[]).map(x=>({...x,buscou:false})),ranking=store.get('ranking',[]),s,cantorAtual='';
+let fila=store.get('fila',[]).map(x=>({...x,buscou:false})),s,cantorAtual='';
 const zerar=()=>{
-  s={total:0,voz:0,afin:0,estavel:0,pares:0,energia:0,ant:null,jan:[],bonus:0,combo:0,longa:0,anterior:null};
+  s={total:0,voz:0,claros:0,ax:0,ay:0,estavel:0,pares:0,energia:0,ant:null,salto:false,quieto:0,solo:0,jan:[],bonus:0,combo:0,longa:0,anterior:null};
   $('frase').textContent='Pronto pra cantar? 🎤';$('frase').style.color='';$('bonus').textContent='';$('nota-ao-vivo').textContent='--';
 };
 zerar();
@@ -259,8 +262,8 @@ function onYouTubeIframeAPIReady(){
     onStateChange:e=>{
       // acabou sem nota para mostrar (microfone desligado ou pouco canto): segue para a próxima da fila
       if(e.data===YT.PlayerState.ENDED&&!largar)store.set('cena',null);
-      if(e.data===YT.PlayerState.ENDED&&!encerrar()&&!largar)proxima();
-      if(e.data===YT.PlayerState.PLAYING){clearTimeout(vigia);$('socorro').hidden=true}
+      if(e.data===YT.PlayerState.ENDED&&!encerrar()&&!largar){registrar();proxima()}
+      if(e.data===YT.PlayerState.PLAYING){if(emCena)emCena.inicio??=Date.now();clearTimeout(vigia);$('socorro').hidden=true}
       if(e.data===YT.PlayerState.PLAYING&&!calibrando)$('status').textContent=analyser?'Valendo! Pode cantar.':'Ligue o microfone para valer nota.';
       publicar();
     },
@@ -289,17 +292,41 @@ function sorteia(chave,lista){
   return ultima[chave]=x;
 }
 const abertura=['VAI COMEÇAR O SHOW DE HORROR! 👻','VAI COMEÇAR A POESIA! 🌹','TAPEM OS OUVIDOS! 🙉','JÁ PODEM PEDIR DESCULPA AOS VIZINHOS! 🚨','A CAIXA DE SOM PEDIU SOCORRO! 🔊','O CACHORRO JÁ SE ESCONDEU! 🐶','TIREM OS COPOS DE VIDRO DE PERTO! 🥛','LÁ VEM O TALENTO... OU NÃO! 🤡'];
+// histórico da festa. Uma noite acaba depois de 6 horas sem ninguém cantar; nada fica guardado além de 30 dias
+const DIA=864e5,PAUSA=6*36e5;
+let historico=store.get('historico',null);
+if(!historico)historico=store.get('ranking',[]).map(r=>({cantor:r.nome,titulo:'',nota:r.nota,em:Date.now()}));
+historico=historico.filter(h=>Date.now()-h.em<30*DIA);store.set('historico',historico);
+function noite(){
+  let i=historico.length-1;if(i<0||Date.now()-historico[i].em>PAUSA)return[];
+  while(i>0&&historico[i].em-historico[i-1].em<=PAUSA)i--;
+  return historico.slice(i);
+}
+// a melhor nota de cada um
+function rankingDaNoite(){
+  const melhor=new Map();
+  for(const h of noite())if(h.nota!==null){const k=simples(h.cantor),a=melhor.get(k);if(!a||h.nota>a.nota)melhor.set(k,{nome:h.cantor,nota:h.nota})}
+  return[...melhor.values()].sort((a,b)=>b.nota-a.nota).slice(0,10);
+}
+// uma linha por música cantada, com ou sem nota
+function registrar(nota,nome){
+  if(!emCena||emCena.registrada)return;
+  emCena.registrada=true;
+  historico.push({cantor:nome||emCena.cantor,titulo:emCena.titulo,nota:nota??null,em:Date.now()});
+  historico=historico.slice(-500);store.set('historico',historico);
+}
 let relogio=null,largar=null;
 // quem está cantando agora e os dois últimos cantores, para o revezamento
 let emCena=null,cantaram=store.get('cantaram',[]);
-const quem=x=>x.cantor==='Anônimo'?'':simples(x.cantor).trim();
+const pessoas=x=>(x.dupla||[x.cantor]).filter(n=>n!=='Anônimo').map(n=>simples(n).trim());
 // ninguém canta três seguidas se houver outra pessoa esperando; fora isso, a ordem de chegada vale
 function revezar(){
   if(!store.get('revezar',true))return;
-  const resto=[...fila],ultimos=[...cantaram],nova=[];
+  const resto=[...fila],ultimos=cantaram.map(x=>[].concat(x)),nova=[];
   while(resto.length){
-    const [a,b]=ultimos.slice(-2),outro=a&&a===b?resto.findIndex(x=>quem(x)!==a):0;
-    const [x]=resto.splice(Math.max(0,outro),1);nova.push(x);ultimos.push(quem(x));
+    const [a,b]=ultimos.slice(-2),cansados=a&&b?a.filter(n=>n&&b.includes(n)):[];
+    const outro=cansados.length?resto.findIndex(x=>!pessoas(x).some(n=>cansados.includes(n))):0;
+    const [x]=resto.splice(Math.max(0,outro),1);nova.push(x);ultimos.push(pessoas(x));
   }
   fila=nova;
 }
@@ -384,7 +411,7 @@ function tocar(item){
   $('final').style.display='none';
   // guarda a música em cena: se a TV recarregar no meio, ela volta para o começo da fila
   store.set('cena',{item,antes:cantaram,desde:Date.now()});
-  emCena=item;cantaram=[...cantaram,quem(item)].slice(-2);store.set('cantaram',cantaram);desenhar();
+  emCena=item;cantaram=[...cantaram,pessoas(item)].slice(-2);store.set('cantaram',cantaram);desenhar();
   if(pronto)player.stopVideo();
   contagem(item,()=>{$('status').textContent='Carregando o vídeo...';carregar(item)});
 }
@@ -670,8 +697,8 @@ const nomeSala=sala.toUpperCase().replace(/^(...)/,'$1 ');
 $('sala').textContent='Sala '+nomeSala;
 const CANAL='vmakaraoke-eb4a6e220b04a28b-'+sala;
 const mq=window.mqtt?mqtt.connect('wss://broker.emqx.io:8084/mqtt',{reconnectPeriod:3000,keepalive:30,will:{topic:CANAL+'/tv',payload:'0',qos:1,retain:true}}):null;
-const enviar=(fim,texto,reter)=>{if(mq&&mq.connected)mq.publish(CANAL+fim,texto,{qos:1,retain:!!reter});else if(fim==='/fila')ultimaFila=''};
-let envio=null,ultimaFila='[]';
+const enviar=(fim,texto,reter)=>{if(mq&&mq.connected)mq.publish(CANAL+fim,texto,{qos:1,retain:!!reter});else if(fim==='/fila')ultimaFila='';else if(fim==='/noite')ultimaNoite=''};
+let envio=null,ultimaFila='[]',ultimaNoite='';
 const novoId=()=>Math.random().toString(36).slice(2,12);
 const curto=k=>k?k.slice(-12):'';
 function cena(){
@@ -681,12 +708,14 @@ function cena(){
   else if($('final').style.display==='grid')e='nota';
   else if($('direto'))e='tocando';
   else try{e={[YT.PlayerState.PLAYING]:'tocando',[YT.PlayerState.PAUSED]:'pausado'}[player.getPlayerState()]||e}catch{}
-  return[emCena.cantor.slice(0,30),emCena.titulo.slice(0,60),e];
+  return[emCena.cantor.slice(0,64),emCena.titulo.slice(0,60),e];
 }
 // o que os celulares veem: quem canta, a fila, quem está na sala e quem são os donos
 function contarFila(){
+  const festa=JSON.stringify({ranking:rankingDaNoite().map(r=>[r.nome,r.nota]),cantadas:noite().slice(-30).reverse().map(h=>[h.cantor,h.titulo.slice(0,60),h.nota])});
+  if(festa!==ultimaNoite){ultimaNoite=festa;enviar('/noite',festa,true)}
   let volume=null;try{volume=Math.round(player.getVolume())}catch{}
-  const resumo=JSON.stringify({cena:cena(),itens:fila.map(f=>[f.n,f.cantor.slice(0,30),f.titulo.slice(0,60),curto(f.dono)]),
+  const resumo=JSON.stringify({cena:cena(),itens:fila.map(f=>[f.n,f.cantor.slice(0,64),f.titulo.slice(0,60),curto(f.dono)]),
     sala:[...presentes.values()].map(x=>x.nome).slice(0,60),donos:Object.keys(donos).map(curto),volume});
   if(resumo===ultimaFila)return;
   ultimaFila=resumo;
@@ -809,7 +838,8 @@ function receber(m,k){
   const vid=/^[\w-]{11}$/.test(p.vid)?p.vid:'';
   const outras=[vid,...(achada?achada[0].split(' '):[]),...(store.get('achados',{})[consulta]||[])].filter(Boolean);
   if(!outras.length&&!chave()){recusar('Essa música depende da busca do YouTube, e a TV está sem a chave. Escolha outra ou avise quem cuida da TV.');return}
-  fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:String(p.nome||'').trim().slice(0,30)||'Anônimo',dono:k||''});
+  const nome=String(p.nome||'').trim().slice(0,30)||'Anônimo',com=String(p.com||'').trim().slice(0,30),dupla=com&&simples(com)!==simples(nome)?[nome,com]:null;
+  fila.push({id:outras[0]||'',outras,consulta,titulo:artista?`${musica} (${artista})`:musica,cantor:dupla?dupla.join(' & '):nome,dupla,dono:k||''});
   desenhar();$('status').textContent='Novo pedido na fila: '+musica;
   responderPedido(m.id,{ok:m.id});
 }
@@ -824,10 +854,12 @@ function desenhar(){
     const x=document.createElement('button');x.textContent='✕';x.setAttribute('aria-label','Tirar da fila');x.onclick=()=>{fila.splice(i,1);desenhar()};
     li.append(nome,b,x);return li;
   }));
-  $('ranking').replaceChildren(...ranking.map(r=>{
+  const linhas=(l,n)=>l.slice(0,n).map(r=>{
     const li=document.createElement('li'),nome=document.createElement('span'),nota=document.createElement('b');
     nome.textContent=r.nome;nota.textContent=r.nota;li.append(nome,nota);return li;
-  }));
+  }),melhores=rankingDaNoite();
+  $('ranking').replaceChildren(...linhas(melhores,10));$('podio').replaceChildren(...linhas(melhores,3));$('campeoes').hidden=!melhores.length;
+  $('cantadas').replaceChildren(...linhas(noite().reverse().map(h=>({nome:h.cantor+(h.titulo?': '+h.titulo:''),nota:h.nota??''})),30));
 }
 // a TV recarregou no meio de uma música: ela volta como a primeira (se faz pouco tempo)
 const interrompida=store.get('cena',null),recuperada=!!interrompida&&Date.now()-interrompida.desde<2*3600000;
@@ -849,7 +881,7 @@ let emOrdem=Promise.resolve();
 if(mq){
   mq.on('connect',()=>{$('ligacao').textContent='Recebendo pedidos ✓';$('ligacao').className='ok';mq.subscribe(CANAL,{qos:1});mq.subscribe(CANAL+'/tv');enviar('/tv','1',true);
     enviar('/cat',JSON.stringify(Object.entries(catalogo).map(([estilo,l])=>[estilo,l.map(x=>[x[1],x[2]])])),true);
-    ultimaFila='';contarFila();
+    ultimaFila=ultimaNoite='';contarFila();
   });
   mq.on('close',()=>{$('ligacao').textContent='Sem conexão com os pedidos, tentando de novo...';$('ligacao').className=''});
   mq.on('message',(t,dados,pacote)=>{
@@ -864,7 +896,7 @@ let confirmar=null;
 $('zerar').onclick=()=>{
   const b=$('zerar');
   if(!confirmar){b.textContent='Clique de novo para zerar';confirmar=setTimeout(()=>{confirmar=null;b.textContent='Zerar ranking'},3000);return}
-  clearTimeout(confirmar);confirmar=null;b.textContent='Zerar ranking';ranking=[];store.set('ranking',ranking);desenhar();
+  clearTimeout(confirmar);confirmar=null;b.textContent='Zerar ranking';historico=[];store.set('historico',historico);desenhar();
 };
 $('link').onkeydown=e=>{if(e.key==='Enter')doLink(false)};
 $('busca').onkeydown=e=>{if(e.key==='Enter')$('buscar').click()};
@@ -892,7 +924,7 @@ $('calibrar').onclick=()=>{
   setTimeout(()=>{
     calibrando.sort((a,b)=>a-b);
     limiar=Math.max(0.012,(calibrando[Math.floor(calibrando.length*.9)]||0)*1.6);
-    calibrando=null;zerar();$('status').textContent='Calibrado! Pode cantar.';
+    calibrando=null;calibrado=true;zerar();$('status').textContent='Calibrado! Pode cantar.';
   },4000);
 };
 
@@ -957,19 +989,40 @@ function ouvir(){
   $('ouvindo').classList.toggle('sim',ouvindo);
   if(calibrando){calibrando.push(rms);return}
   if(!pronto||player.getPlayerState()!==YT.PlayerState.PLAYING)return;
+  ajustarLimiar(rms);
+  medir(rms>limiar?pitch(buf,ctx.sampleRate):null,rms,!!emCena?.dupla);
+}
+// sem calibrar, o limiar da voz se ajusta sozinho ao que o microfone ouve quando ninguém canta
+let calibrado=false,fundo=[];
+function ajustarLimiar(rms){
+  if(calibrado)return;
+  fundo.push(rms);if(fundo.length>300)fundo.shift();
+  if(fundo.length>=30&&fundo.length%10===0)limiar=Math.max(.006,Math.min(.08,[...fundo].sort((a,b)=>a-b)[Math.floor(fundo.length*.1)]*2.5));
+}
+const lim=v=>Math.max(0,Math.min(1,v));
+// um quadro de 0,1 s. A afinação não usa o lá 440 como régua: junta a posição de cada nota dentro do semitom,
+// e vale quanto elas concordam entre si, porque a base do vídeo pode ter sido gravada mais aguda ou mais grave
+function medir(f,rms,dupla){
   s.total++;
-  const q={voz:0,afin:0,par:0,estavel:0,energia:0};
-  const f=rms>limiar?pitch(buf,ctx.sampleRate):null;
-  if(!f){s.ant=null;s.longa=0}
+  const voz=rms>limiar&&(!!f||dupla),q={voz:+voz,claros:0,ax:0,ay:0,pares:0,estavel:0,energia:0};
+  if(!voz){s.ant=null;s.salto=false;s.longa=0;if(++s.quieto>40)s.solo++}
   else{
-    const nota=69+12*Math.log2(f/440);
-    q.voz=1;q.afin=1-Math.abs(nota-Math.round(nota))*2;q.energia=Math.min(1,rms/(limiar*3));
-    if(s.ant!==null){q.par=1;q.estavel=Math.abs(nota-s.ant)<0.7?1:0}
-    s.ant=nota;
-    s.longa=q.estavel?s.longa+1:0;
-    if(s.longa===20)premio(1,'🎵 NOTA LONGA');
+    s.quieto=0;q.energia=lim(rms/(limiar*1.8));
+    // na dupla, duas vozes juntas nem sempre dão uma nota clara: conta como voz, sem pesar na afinação
+    if(!f){s.ant=null;s.salto=false;s.longa=0}
+    else{
+      const nota=69+12*Math.log2(f/440),giro=2*Math.PI*nota;
+      q.claros=1;q.ax=Math.cos(giro);q.ay=Math.sin(giro);
+      if(s.ant!==null){
+        // mudar de nota não é tremer: só conta contra se a voz não firmar logo depois
+        if(Math.abs(nota-s.ant)<.7){q.pares=q.estavel=1;s.salto=false}
+        else{if(s.salto)q.pares=1;s.salto=true}
+      }
+      s.ant=nota;s.longa=q.estavel?s.longa+1:0;
+      if(s.longa===20)premio(1,'🎵 NOTA LONGA');
+    }
   }
-  s.voz+=q.voz;s.afin+=q.afin;s.pares+=q.par;s.estavel+=q.estavel;s.energia+=q.energia;
+  for(const k of['voz','claros','ax','ay','pares','estavel','energia'])s[k]+=q[k];
   s.jan.push(q);
   if(s.jan.length===25){avaliar(s.jan);s.jan=[]}
 }
@@ -987,11 +1040,16 @@ function frase(texto,cor){
 // a cada 2,5 s dá nota ao trecho cantado
 function avaliar(jan){
   const soma=k=>jan.reduce((t,q)=>t+q[k],0),v=soma('voz');
-  if(v<jan.length*.2){frase(sorteia('mudo',['Solta a voz! 🎤','Cadê a voz? 🔍','Tá dublando? 🤐','O microfone não morde! 🎤']),'#cbb8de');return}
-  const lim=x=>Math.max(0,Math.min(1,x));
-  const afin=lim((soma('afin')/v-0.3)/0.5),
-        estab=lim(soma('estavel')/(soma('par')||1)/0.8),
-        trecho=Math.round(lim(v/jan.length/0.55)*35+afin*30+estab*20+lim(soma('energia')/v)*15);
+  if(v<jan.length*.2){
+    if(s.quieto>40&&s.voz)frase(sorteia('solo',['Solo! Respira que já volta 🎸','Momento da banda! 🥁','Guarda o fôlego! 😮‍💨']),'#cbb8de');
+    else frase(sorteia('mudo',['Solta a voz! 🎤','Cadê a voz? 🔍','Tá dublando? 🤐','O microfone não morde! 🎤']),'#cbb8de');
+    return;
+  }
+  // o trecho é comparado com a régua da música inteira
+  const n=soma('claros')||1,regua=Math.hypot(s.ax,s.ay)||1,
+        afin=lim(((soma('ax')*s.ax+soma('ay')*s.ay)/regua/n-.1)/.45),
+        estab=lim(soma('estavel')/(soma('pares')||1)/.9),
+        trecho=Math.round(lim(v/jan.length/.55)*30+afin*40+estab*20+lim(soma('energia')/v)*10);
   if(trecho>=85)frase(`${sorteia('a',['ARRASOU! 🌟', 'Quem é você e o que fez com o desafinado? 😱', 'Já pode cobrar cachê! 💸'])} ${trecho}`,'#3ddc84');
   else if(trecho>=70)frase(`${sorteia('q',['Quase lá! 🔥', 'Quase lá... quase! 😏', 'Até o cachorro aplaudiu! 🐶'])} ${trecho}`,'#ffd23f');
   else if(s.anterior!==null&&trecho>=s.anterior+8)frase(`${sorteia('m',['Tá melhorando! 📈', 'Aconteceu um milagre! ✨', 'Os vizinhos voltaram! 🏠'])} ${trecho}`,'#7fd4ff');
@@ -1003,13 +1061,14 @@ function avaliar(jan){
   $('nota-ao-vivo').textContent=Math.min(100,calcular().nota+s.bonus);
 }
 function calcular(){
-  const lim=v=>Math.max(0,Math.min(1,v)),v=s.voz||1;
-  const part=lim(s.voz/(s.total||1)/0.55),
-        afin=lim((s.afin/v-0.3)/0.5),
-        estab=lim((s.estavel/(s.pares||1))/0.8),
+  const v=s.voz||1,n=s.claros,r2=(s.ax*s.ax+s.ay*s.ay)/(n*n||1);
+  // solo e introdução não contam contra quem canta, até 35% da música
+  const util=s.total-Math.min(s.solo,s.total*.35);
+  const part=lim(s.voz/(util||1)/.55),
+        afin=lim((Math.sqrt(Math.max(0,(n*r2-1)/(n-1||1)))-.1)/.45),
+        estab=lim(s.estavel/(s.pares||1)/.9),
         ener=lim(s.energia/v);
-  const bruto=part*35+afin*30+estab*20+ener*15;
-  return {nota:Math.round(bruto*Math.min(1,part*2.5)),part,afin,estab,ener};
+  return {nota:Math.round(part*30+(afin*40+estab*20+ener*10)*Math.min(1,part*1.3)),part,afin,estab,ener};
 }
 function encerrar(){
   if(s.total<200){$('status').textContent=analyser?'Cante pelo menos 20 segundos para ter nota.':'Sem microfone, sem nota!';return false}
@@ -1024,10 +1083,13 @@ function encerrar(){
     r.nota>=55?['Tá no caminho! 👏','Dá pro gasto... com o som bem alto! 🔊']:
     r.nota>=30?['Valeu a coragem 😅','A plateia finge que gostou 👏']:
     ['A plateia pediu o dinheiro de volta 💸','Recomendação médica: uma aula de canto 🩺']);
-  $('f-det').textContent=`Participação ${pc(r.part)} · Afinação ${pc(r.afin)} · Firmeza ${pc(r.estab)} · Energia ${pc(r.ener)} · Bônus +${bonus}`;
+  const pontos=[['Participação',r.part],['Afinação',r.afin],['Firmeza',r.estab],['Energia',r.ener]],forte=[...pontos].sort((a,b)=>b[1]-a[1])[0];
+  $('f-det').textContent=pontos.map(([k,x])=>k+' '+pc(x)).join(' · ')+` · Bônus +${bonus}. Seu forte: ${forte[0].toLowerCase()}.`;
+  registrar(r.nota,nome);
+  const lugar=rankingDaNoite().findIndex(x=>simples(x.nome)===simples(nome))+1;
+  $('f-lugar').textContent=lugar?`${['🥇','🥈','🥉'][lugar-1]||'🎖️'} ${lugar}º lugar da noite`:'';
   $('final').style.display='grid';store.set('cena',null);publicar();$('fechar').focus();fanfarra(r.nota);
-  ranking.push({nome,nota:r.nota});ranking.sort((a,b)=>b.nota-a.nota);ranking=ranking.slice(0,10);
-  store.set('ranking',ranking);desenhar();
+  desenhar();
   return true;
 }
 function fanfarra(n){
@@ -1117,6 +1179,8 @@ addEventListener('keydown',e=>{
 function proxima(){if(fila.length)tocar(fila.shift());else{emCena=null;store.set('cena',null);publicar()}}
 // tira de cena o que estiver acontecendo (contagem, vídeo ou nota) e chama o próximo
 function pularMusica(){
+  // pulada depois de um minuto conta como cantada
+  if(emCena?.inicio&&Date.now()-emCena.inicio>60000)registrar();
   clearInterval(relogio);clearTimeout(relogio);largar=null;$('contagem').style.display='none';$('final').style.display='none';
   limparSocorro();atual=null;zerar();try{player.stopVideo()}catch{}
   proxima();
